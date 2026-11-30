@@ -3,7 +3,6 @@
 
     <div class="space-y-6 sm:space-y-8" x-data="{
         filterOpen: false,
-        resetModalOpen: false,
         activeSearch: '{{ request('search') }}',
         activeCategory: '{{ request('category') }}',
         activeStatus: '{{ request('status') }}',
@@ -22,8 +21,8 @@
             </div>
             <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                 <button type="button"
-                    @click="resetModalOpen = true"
-                    class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98]"
+                    onclick="openResetModal()"
+                    class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98] cursor-pointer"
                     title="Resetar catálogo para os produtos padrão">
                     <span class="material-symbols-outlined text-lg">restart_alt</span>
                     <span>Resetar Produtos</span>
@@ -626,33 +625,9 @@
         </div>
     </div>
 
-    <script>
-        function confirmDelete(url, name) {
-            document.getElementById('deleteForm').action = url;
-            document.getElementById('deleteProductName').innerText = name;
-            document.getElementById('deleteModal').classList.remove('hidden');
-        }
-
-        function closeDeleteModal() {
-            document.getElementById('deleteModal').classList.add('hidden');
-        }
-    </script>
-    {{-- Modal de Confirmação para Resetar Produtos --}}
-    <div x-show="resetModalOpen"
-         x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0">
-        <div @click.away="resetModalOpen = false"
-             class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 dark:border-slate-800 space-y-5 text-center"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 scale-95"
-             x-transition:enter-end="opacity-100 scale-100">
-            
+    <!-- Modal de Confirmação para Resetar Produtos -->
+    <div id="resetModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm hidden" onclick="if(event.target === this) closeResetModal()">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 dark:border-slate-800 space-y-5 text-center animate-in fade-in zoom-in duration-200">
             <div class="size-16 rounded-3xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto shadow-inner">
                 <span class="material-symbols-outlined text-3xl">restart_alt</span>
             </div>
@@ -670,7 +645,7 @@
 
             <form action="{{ route('admin.products.reset') }}" method="POST" class="grid grid-cols-2 gap-3 pt-2">
                 @csrf
-                <button type="button" @click="resetModalOpen = false"
+                <button type="button" onclick="closeResetModal()"
                     class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer">
                     Cancelar
                 </button>
@@ -682,4 +657,30 @@
             </form>
         </div>
     </div>
+
+    <script>
+        function confirmDelete(url, name) {
+            document.getElementById('deleteForm').action = url;
+            document.getElementById('deleteProductName').innerText = name;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        function openResetModal() {
+            var modal = document.getElementById('resetModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+            }
+        }
+
+        function closeResetModal() {
+            var modal = document.getElementById('resetModal');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        }
+    </script>
 </x-admin-layout>
