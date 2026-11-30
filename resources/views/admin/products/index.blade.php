@@ -20,13 +20,17 @@
                 <p class="text-slate-500 text-xs sm:text-sm mt-0.5">Gerencie os produtos, variações ativas, estoque por unidade e preços de venda.</p>
             </div>
             <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                <button type="button"
-                    onclick="openResetModal()"
-                    class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98] cursor-pointer"
-                    title="Resetar catálogo para os produtos padrão">
-                    <span class="material-symbols-outlined text-lg">restart_alt</span>
-                    <span>Resetar Produtos</span>
-                </button>
+                <form action="{{ route('admin.products.reset') }}" method="POST"
+                      onsubmit="return confirm('⚠️ ATENÇÃO: Deseja realmente resetar todos os produtos?\n\nEsta ação irá remover todos os produtos atuais e restaurar os 24 itens padrão do catálogo (Airsoft, Pescaria, Barracas, Roupas e Equipamentos).\n\nClique em OK para confirmar o reset.')"
+                      class="inline-block w-full sm:w-auto">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98] cursor-pointer"
+                        title="Resetar catálogo para os produtos padrão">
+                        <span class="material-symbols-outlined text-lg">restart_alt</span>
+                        <span>Resetar Produtos</span>
+                    </button>
+                </form>
                 <a href="{{ route('admin.products.create') }}"
                     class="inline-flex items-center justify-center px-5 sm:px-6 py-3.5 bg-primary hover:opacity-95 text-white font-bold rounded-2xl transition-all shadow-lg shadow-primary/25 gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98]">
                     <span class="material-symbols-outlined text-xl">add</span>
@@ -625,39 +629,6 @@
         </div>
     </div>
 
-    <!-- Modal de Confirmação para Resetar Produtos -->
-    <div id="resetModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm hidden" onclick="if(event.target === this) closeResetModal()">
-        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 dark:border-slate-800 space-y-5 text-center animate-in fade-in zoom-in duration-200">
-            <div class="size-16 rounded-3xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto shadow-inner">
-                <span class="material-symbols-outlined text-3xl">restart_alt</span>
-            </div>
-
-            <div class="space-y-2">
-                <h3 class="text-xl font-black text-slate-900 dark:text-white">Resetar Todos os Produtos?</h3>
-                <p class="text-slate-500 text-xs sm:text-sm leading-relaxed">
-                    Esta ação irá remover todos os produtos atuais e restaurar o catálogo padrão de demonstração (Airsoft, Pescaria, Barracas, Roupas e Equipamentos).
-                </p>
-                <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-2xl text-amber-800 dark:text-amber-300 text-xs text-left flex items-start gap-2.5">
-                    <span class="material-symbols-outlined text-base shrink-0 mt-0.5">warning</span>
-                    <span>Atenção: Quaisquer produtos personalizados cadastrados manualmente serão substituídos pelo catálogo inicial pré-configurado.</span>
-                </div>
-            </div>
-
-            <form action="{{ route('admin.products.reset') }}" method="POST" class="grid grid-cols-2 gap-3 pt-2">
-                @csrf
-                <button type="button" onclick="closeResetModal()"
-                    class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer">
-                    Cancelar
-                </button>
-                <button type="submit"
-                    class="py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors shadow-lg shadow-rose-600/30 flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span class="material-symbols-outlined text-sm">check</span>
-                    <span>Sim, Resetar</span>
-                </button>
-            </form>
-        </div>
-    </div>
-
     <script>
         function confirmDelete(url, name) {
             document.getElementById('deleteForm').action = url;
@@ -667,20 +638,6 @@
 
         function closeDeleteModal() {
             document.getElementById('deleteModal').classList.add('hidden');
-        }
-
-        function openResetModal() {
-            var modal = document.getElementById('resetModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-            }
-        }
-
-        function closeResetModal() {
-            var modal = document.getElementById('resetModal');
-            if (modal) {
-                modal.classList.add('hidden');
-            }
         }
     </script>
 </x-admin-layout>

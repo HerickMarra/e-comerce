@@ -479,21 +479,25 @@ class ProductController extends Controller
     {
         try {
             Schema::disableForeignKeyConstraints();
-            ProductVariant::truncate();
-            ProductColor::truncate();
-            ProductImage::truncate();
-            StockMovement::truncate();
-            DB::table('category_product')->truncate();
-            Product::truncate();
+            DB::table('order_items')->delete();
+            DB::table('stock_movements')->delete();
+            DB::table('product_images')->delete();
+            DB::table('product_variants')->delete();
+            DB::table('product_colors')->delete();
+            DB::table('category_product')->delete();
+            DB::table('products')->delete();
             Schema::enableForeignKeyConstraints();
 
             $seeder = new AirsoftPescaCatalogSeeder();
             $seeder->run();
 
             return redirect()->route('admin.products.index')
-                ->with('success', 'Catálogo de produtos resetado com sucesso! Os itens padrão foram recarregados.');
+                ->with('success', 'Catálogo de produtos resetado com sucesso! Os 24 itens padrão foram recarregados.');
         } catch (\Throwable $e) {
             Schema::enableForeignKeyConstraints();
+            \Illuminate\Support\Facades\Log::error('Erro ao resetar catálogo de produtos: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
             return redirect()->route('admin.products.index')
                 ->with('error', 'Falha ao resetar catálogo de produtos: ' . $e->getMessage());
         }

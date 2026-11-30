@@ -70,7 +70,6 @@ class AdminProductResetTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Resetar Produtos');
-        $response->assertSee('Resetar Todos os Produtos?');
         $response->assertSee(route('admin.products.reset'));
     }
 }
