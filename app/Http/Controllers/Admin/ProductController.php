@@ -477,6 +477,12 @@ class ProductController extends Controller
      */
     public function resetCatalog(Request $request)
     {
+        $code = trim((string) $request->input('confirmation_code', ''));
+        if ($code !== 'MARRA') {
+            return redirect()->route('admin.products.index')
+                ->with('error', 'Palavra-chave de segurança incorreta! Digite MARRA para autorizar o reset do catálogo.');
+        }
+
         try {
             Schema::disableForeignKeyConstraints();
             DB::table('order_items')->delete();

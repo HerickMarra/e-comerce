@@ -36,7 +36,30 @@ class AdminProductResetTest extends TestCase
         $userResponse->assertForbidden();
     }
 
-    public function test_admin_can_reset_product_catalog()
+    public function test_reset_fails_with_invalid_password()
+    {
+        $customProduct = Product::create([
+            'name' => 'Produto Protegido',
+            'slug' => 'produto-protegido',
+            'brand' => 'Marca Teste',
+            'model_line' => 'Linha Teste',
+            'price' => 199.90,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.products.reset'), [
+            'confirmation_code' => 'ERRADO',
+        ]);
+
+        $response->assertRedirect(route('admin.products.index'));
+        $response->assertSessionHas('error');
+
+        // Product must still exist
+        $this->assertDatabaseHas('products', ['id' => $customProduct->id]);
+    }
+
+    public function test_admin_can_reset_product_catalog_with_marra_password()
     {
         // Create custom product before reset
         $customProduct = Product::create([
@@ -51,7 +74,9 @@ class AdminProductResetTest extends TestCase
 
         $this->assertDatabaseHas('products', ['id' => $customProduct->id]);
 
-        $response = $this->actingAs($this->admin)->post(route('admin.products.reset'));
+        $response = $this->actingAs($this->admin)->post(route('admin.products.reset'), [
+            'confirmation_code' => 'MARRA',
+        ]);
 
         $response->assertRedirect(route('admin.products.index'));
         $response->assertSessionHas('success');
@@ -70,6 +95,8 @@ class AdminProductResetTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Resetar Produtos');
+        $response->assertSee('MARRA');
+        $response->assertSee('confirmation_code');
         $response->assertSee(route('admin.products.reset'));
     }
 }

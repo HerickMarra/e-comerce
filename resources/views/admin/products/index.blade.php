@@ -3,6 +3,8 @@
 
     <div class="space-y-6 sm:space-y-8" x-data="{
         filterOpen: false,
+        resetModalOpen: false,
+        confirmCode: '',
         activeSearch: '{{ request('search') }}',
         activeCategory: '{{ request('category') }}',
         activeStatus: '{{ request('status') }}',
@@ -20,17 +22,13 @@
                 <p class="text-slate-500 text-xs sm:text-sm mt-0.5">Gerencie os produtos, variações ativas, estoque por unidade e preços de venda.</p>
             </div>
             <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                <form action="{{ route('admin.products.reset') }}" method="POST"
-                      onsubmit="return confirm('⚠️ ATENÇÃO: Deseja realmente resetar todos os produtos?\n\nEsta ação irá remover todos os produtos atuais e restaurar os 24 itens padrão do catálogo (Airsoft, Pescaria, Barracas, Roupas e Equipamentos).\n\nClique em OK para confirmar o reset.')"
-                      class="inline-block w-full sm:w-auto">
-                    @csrf
-                    <button type="submit"
-                        class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98] cursor-pointer"
-                        title="Resetar catálogo para os produtos padrão">
-                        <span class="material-symbols-outlined text-lg">restart_alt</span>
-                        <span>Resetar Produtos</span>
-                    </button>
-                </form>
+                <button type="button"
+                    @click="resetModalOpen = true; confirmCode = ''"
+                    class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98] cursor-pointer"
+                    title="Resetar catálogo para os produtos padrão">
+                    <span class="material-symbols-outlined text-lg">restart_alt</span>
+                    <span>Resetar Produtos</span>
+                </button>
                 <a href="{{ route('admin.products.create') }}"
                     class="inline-flex items-center justify-center px-5 sm:px-6 py-3.5 bg-primary hover:opacity-95 text-white font-bold rounded-2xl transition-all shadow-lg shadow-primary/25 gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98]">
                     <span class="material-symbols-outlined text-xl">add</span>
@@ -600,6 +598,79 @@
                 </div>
             </div>
         @endif
+
+        {{-- Modal Seguro de Confirmação com Senha MARRA para Resetar Produtos --}}
+        <div x-show="resetModalOpen"
+             x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0">
+            <div @click.away="resetModalOpen = false; confirmCode = ''"
+                 class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 dark:border-slate-800 space-y-5 text-center"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100">
+                
+                <div class="size-16 rounded-3xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto shadow-inner">
+                    <span class="material-symbols-outlined text-3xl">restart_alt</span>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="text-xl font-black text-slate-900 dark:text-white">Resetar Todos os Produtos?</h3>
+                    <p class="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                        Esta ação irá apagar todos os produtos atuais e restaurar os <strong>24 itens padrão</strong> de demonstração (Airsoft, Pescaria, Barracas, Roupas e Equipamentos).
+                    </p>
+                </div>
+
+                {{-- Formulário de Confirmação com Senha MARRA --}}
+                <form action="{{ route('admin.products.reset') }}" method="POST" class="space-y-4 text-left">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                            Digite a palavra-chave <span class="text-rose-600 dark:text-rose-400 font-black">MARRA</span> para confirmar:
+                        </label>
+                        <input type="text"
+                               name="confirmation_code"
+                               x-model="confirmCode"
+                               @input="confirmCode = confirmCode.toUpperCase()"
+                               placeholder="Digite MARRA"
+                               class="w-full text-center font-black uppercase tracking-widest text-base py-3 px-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition-all placeholder:text-slate-400 placeholder:normal-case placeholder:font-normal placeholder:tracking-normal"
+                               required
+                               autocomplete="off">
+                        <template x-if="confirmCode.trim().length > 0 && confirmCode.trim() !== 'MARRA'">
+                            <p class="text-[11px] font-bold text-rose-500 mt-1.5 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-xs">error</span>
+                                A palavra-chave digitada não confere. Digite MARRA.
+                            </p>
+                        </template>
+                        <template x-if="confirmCode.trim() === 'MARRA'">
+                            <p class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-xs">check_circle</span>
+                                Palavra-chave correta! Você pode prosseguir.
+                            </p>
+                        </template>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="button" @click="resetModalOpen = false; confirmCode = ''"
+                            class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                            :disabled="confirmCode.trim() !== 'MARRA'"
+                            :class="confirmCode.trim() === 'MARRA' ? 'bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-lg shadow-rose-600/30' : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed opacity-50'"
+                            class="py-3 px-4 rounded-xl text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5">
+                            <span class="material-symbols-outlined text-sm">check</span>
+                            <span>Confirmar Reset</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Modal de Confirmação de Exclusão -->
