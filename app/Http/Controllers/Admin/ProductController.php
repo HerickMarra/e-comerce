@@ -480,7 +480,7 @@ class ProductController extends Controller
         $code = trim((string) $request->input('confirmation_code', ''));
         if ($code !== 'MARRA') {
             return redirect()->route('admin.products.index')
-                ->with('error', 'Palavra-chave de segurança incorreta! Digite MARRA para autorizar o reset do catálogo.');
+                ->with('error', 'Senha de segurança incorreta! Reset do catálogo não autorizado.');
         }
 
         try {

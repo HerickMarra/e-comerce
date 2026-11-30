@@ -95,7 +95,7 @@ class AdminProductResetTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Resetar Produtos');
-        $response->assertSee('MARRA');
+        $response->assertDontSee('MARRA');
         $response->assertSee('confirmation_code');
         $response->assertSee(route('admin.products.reset'));
     }

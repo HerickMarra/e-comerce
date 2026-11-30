@@ -599,7 +599,7 @@
             </div>
         @endif
 
-        {{-- Modal Seguro de Confirmação com Senha MARRA para Resetar Produtos --}}
+        {{-- Modal Seguro de Confirmação com Senha para Resetar Produtos --}}
         <div x-show="resetModalOpen"
              x-cloak
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
@@ -626,33 +626,20 @@
                     </p>
                 </div>
 
-                {{-- Formulário de Confirmação com Senha MARRA --}}
+                {{-- Formulário de Confirmação com Senha de Segurança --}}
                 <form action="{{ route('admin.products.reset') }}" method="POST" class="space-y-4 text-left">
                     @csrf
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
-                            Digite a palavra-chave <span class="text-rose-600 dark:text-rose-400 font-black">MARRA</span> para confirmar:
+                            Digite a senha de segurança para confirmar:
                         </label>
-                        <input type="text"
+                        <input type="password"
                                name="confirmation_code"
                                x-model="confirmCode"
-                               @input="confirmCode = confirmCode.toUpperCase()"
-                               placeholder="Digite MARRA"
-                               class="w-full text-center font-black uppercase tracking-widest text-base py-3 px-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition-all placeholder:text-slate-400 placeholder:normal-case placeholder:font-normal placeholder:tracking-normal"
+                               placeholder="Digite a senha de segurança..."
+                               class="w-full text-center font-black tracking-widest text-base py-3 px-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition-all placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal"
                                required
                                autocomplete="off">
-                        <template x-if="confirmCode.trim().length > 0 && confirmCode.trim() !== 'MARRA'">
-                            <p class="text-[11px] font-bold text-rose-500 mt-1.5 flex items-center gap-1">
-                                <span class="material-symbols-outlined text-xs">error</span>
-                                A palavra-chave digitada não confere. Digite MARRA.
-                            </p>
-                        </template>
-                        <template x-if="confirmCode.trim() === 'MARRA'">
-                            <p class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1">
-                                <span class="material-symbols-outlined text-xs">check_circle</span>
-                                Palavra-chave correta! Você pode prosseguir.
-                            </p>
-                        </template>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3 pt-2">
@@ -661,8 +648,8 @@
                             Cancelar
                         </button>
                         <button type="submit"
-                            :disabled="confirmCode.trim() !== 'MARRA'"
-                            :class="confirmCode.trim() === 'MARRA' ? 'bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-lg shadow-rose-600/30' : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed opacity-50'"
+                            :disabled="confirmCode.trim().length === 0"
+                            :class="confirmCode.trim().length > 0 ? 'bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-lg shadow-rose-600/30' : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed opacity-50'"
                             class="py-3 px-4 rounded-xl text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5">
                             <span class="material-symbols-outlined text-sm">check</span>
                             <span>Confirmar Reset</span>
