@@ -516,7 +516,7 @@
                                     Material Principal / Composição
                                 </label>
                                 <input type="text" name="material" value="{{ old('material') }}"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-semibold py-3 px-4 border-2 text-sm"
+                                    class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-semibold py-3 px-4 border-2 text-sm text-slate-900 dark:text-white"
                                     placeholder="Ex: RipStop, Aço/Polímero, Alumínio CNC, Poliéster 190T...">
                             </div>
 
@@ -525,7 +525,7 @@
                                     Especificação Secundária / Mecanismo / Solado
                                 </label>
                                 <input type="text" name="sole_material" value="{{ old('sole_material') }}"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-semibold py-3 px-4 border-2 text-sm"
+                                    class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-semibold py-3 px-4 border-2 text-sm text-slate-900 dark:text-white"
                                     placeholder="Ex: Gearbox V2, Drag 8kg, Coluna d'água 3000mm, EVA...">
                             </div>
                         </div>
@@ -535,39 +535,8 @@
                                 Outras Especificações (FPS, Dimensões, Calibre, etc.)
                             </label>
                             <textarea name="technical_specifications" rows="3"
-                                class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-medium p-4 border-2 text-sm"
+                                class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-medium p-4 border-2 text-sm text-slate-900 dark:text-white"
                                 placeholder="Velocidade/FPS: 380 FPS&#10;Capacidade / Lotação: 4 pessoas&#10;Garantia: 90 dias&#10;Origem: Importado / Nacional">{{ old('technical_specifications') }}</textarea>
-                        </div>
-                    </div>
-                        </h2>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
-                                    Material do Cabedal
-                                </label>
-                                <input type="text" name="material" value="{{ old('material') }}"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-semibold py-3 px-4 border-2 text-sm"
-                                    placeholder="Ex: Mesh respirável / Couro Sintético">
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
-                                    Solado & Amortecimento
-                                </label>
-                                <input type="text" name="sole_material" value="{{ old('sole_material') }}"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-semibold py-3 px-4 border-2 text-sm"
-                                    placeholder="Ex: Borracha antiderrapante com EVA">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
-                                Outras Especificações (Pisada, Drop, Origem)
-                            </label>
-                            <textarea name="technical_specifications" rows="3"
-                                class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-primary focus:border-primary transition-all font-medium p-4 border-2 text-sm"
-                                placeholder="Indicação: Corrida e Treino&#10;Tipo de Pisada: Neutra&#10;Garantia do Fabricante: Contra defeito de fabricação">{{ old('technical_specifications') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -937,6 +906,14 @@
                     },
 
                     init() {
+                        // Ensure all preselected sizes are present in allSizes list and sorted
+                        this.selectedSizes.forEach(s => {
+                            if (!this.allSizes.includes(s)) {
+                                this.allSizes.push(s);
+                            }
+                        });
+                        this.sortSizes();
+
                         this.$nextTick(() => {
                             if (this.$refs.sortableContainer) {
                                 new Sortable(this.$refs.sortableContainer, {
@@ -1005,7 +982,7 @@
                     validateAndSubmit(event) {
                         const form = (event && event.target && event.target.tagName === 'FORM')
                             ? event.target
-                            : (this.$refs.sneakerFormRef || this.$el.querySelector('form') || document.getElementById('sneakerFormTag'));
+                            : (this.$refs.productFormRef || this.$refs.sneakerFormRef || this.$el.querySelector('form') || document.getElementById('productFormTag') || document.getElementById('sneakerFormTag'));
 
                         if (!form) return;
 
@@ -1015,9 +992,9 @@
 
                         if (!formData.get('name')) errors.push("O nome do produto é obrigatório.");
                         if (!formData.get('price')) errors.push("O preço de venda é obrigatório.");
-                        if (formData.getAll('categories[]').length === 0) errors.push("Selecione pelo menos uma categoria ou marca.");
-                        if (this.selectedSizes.length === 0) errors.push("Selecione pelo menos uma variação ou tamanho para o produto.");
-                        if (this.images.length === 0) errors.push("Adicione pelo menos uma foto para o produto.");
+                        if (formData.getAll('categories[]').length === 0) errors.push("Selecione pelo menos uma categoria ou departamento.");
+                        if (this.selectedSizes.length === 0) errors.push("Selecione ou adicione pelo menos uma variação ou tamanho (ou 'Único').");
+                        if (this.images.length === 0) errors.push("O produto precisa ter pelo menos uma imagem.");
 
                         if (errors.length > 0) {
                             alert("Por favor, preencha os campos obrigatórios:\n\n- " + errors.join("\n- "));
@@ -1031,6 +1008,7 @@
 
             // Manter compatibilidade com ambos os nomes
             window.sneakerForm = productForm;
+            window.productForm = productForm;
         </script>
     @endpush
 </x-admin-layout>
