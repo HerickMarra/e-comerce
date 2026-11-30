@@ -36,8 +36,9 @@ Route::post('/newsletter/subscribe', [\App\Http\Controllers\NewsletterController
 
 Route::post('/frete/calcular', [\App\Http\Controllers\ShippingController::class, 'calculate'])->name('shipping.calculate');
 
-// Asaas Webhook – CSRF exempt via VerifyCsrfToken middleware
+// Payment Webhooks – CSRF exempt via bootstrap/app.php
 Route::post('/webhooks/asaas', [\App\Http\Controllers\AsaasWebhookController::class, 'handle'])->name('webhooks.asaas');
+Route::post('/webhooks/mercadopago', [\App\Http\Controllers\MercadoPagoWebhookController::class, 'handle'])->name('webhooks.mercadopago');
 
 
 Route::get('/dashboard', function () {

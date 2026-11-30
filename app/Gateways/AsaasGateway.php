@@ -53,6 +53,7 @@ class AsaasGateway implements PaymentGatewayInterface
 
         return [
             'success' => true,
+            'gateway' => 'asaas',
             'payment_id' => $response['id'],
             'status' => $response['status'],
             'invoice_url' => $response['invoiceUrl'] ?? null,

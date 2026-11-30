@@ -118,7 +118,7 @@
                     <span class="material-symbols-outlined text-lg" :class="activeTab === 'payment' ? 'text-emerald-400 dark:text-white' : 'text-slate-400'">payments</span>
                     <span class="text-xs font-bold">Pagamento</span>
                 </div>
-                <span class="text-[9px] uppercase tracking-wider font-semibold opacity-70">Asaas PIX/Cartão</span>
+                <span class="text-[9px] uppercase tracking-wider font-semibold opacity-70">Asaas / Mercado Pago</span>
             </button>
 
             <button type="button" @click="activeTab = 'shipping'"
@@ -1063,24 +1063,80 @@
             {{-- ============================= --}}
             {{-- TAB: GATEWAY DE PAGAMENTO --}}
             {{-- ============================= --}}
-            <div x-show="activeTab === 'payment'" x-transition class="space-y-6">
+            <div x-show="activeTab === 'payment'" x-transition class="space-y-6"
+                 x-data="{ activeGateway: '{{ $settings['payment_gateway'] ?? 'asaas' }}' }">
+                
+                {{-- Card Seletor de Gateway Ativo --}}
                 <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                    <div class="p-8 border-b border-slate-50 flex items-center gap-4 bg-slate-50/50">
-                        <div class="size-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white">
-                            <span class="material-symbols-outlined">payments</span>
+                    <div class="p-6 sm:p-8 border-b border-slate-50 flex items-center justify-between gap-4 bg-slate-50/50">
+                        <div class="flex items-center gap-4">
+                            <div class="size-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white">
+                                <span class="material-symbols-outlined">payments</span>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Gateway de Pagamento Ativo</h2>
+                                <p class="text-xs text-slate-500">Selecione qual provedor processará os pagamentos do checkout (PIX, Cartão e Boleto).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8">
+                        <input type="hidden" name="payment_gateway" :value="activeGateway">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {{-- Opção Asaas --}}
+                            <div @click="activeGateway = 'asaas'"
+                                 class="p-5 border-2 rounded-2xl cursor-pointer transition-all flex items-start gap-4"
+                                 :class="activeGateway === 'asaas' ? 'border-primary bg-primary/5 shadow-sm' : 'border-slate-200 hover:border-slate-300 opacity-75'">
+                                <div class="size-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                                    <span class="material-symbols-outlined text-xl">account_balance</span>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="text-sm font-black text-slate-900">Asaas</h3>
+                                        <span x-show="activeGateway === 'asaas'" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-primary text-white">Ativo</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1">Cobranças via PIX Dinâmico, Cartão de Crédito e Boletos com baixa automática.</p>
+                                </div>
+                            </div>
+
+                            {{-- Opção Mercado Pago --}}
+                            <div @click="activeGateway = 'mercadopago'"
+                                 class="p-5 border-2 rounded-2xl cursor-pointer transition-all flex items-start gap-4"
+                                 :class="activeGateway === 'mercadopago' ? 'border-sky-500 bg-sky-50/50 shadow-sm' : 'border-slate-200 hover:border-slate-300 opacity-75'">
+                                <div class="size-11 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                                    <span class="material-symbols-outlined text-xl">credit_card</span>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="text-sm font-black text-slate-900">Mercado Pago</h3>
+                                        <span x-show="activeGateway === 'mercadopago'" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-500 text-white">Ativo</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1">Integração oficial com PIX Instantâneo (QR Code + Copia e Cola) e Cartão de Crédito.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Painel de Configurações do Asaas --}}
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden"
+                     x-show="activeGateway === 'asaas'" x-transition>
+                    <div class="p-6 sm:p-8 border-b border-slate-50 flex items-center gap-4 bg-slate-50/50">
+                        <div class="size-10 bg-slate-900 rounded-xl flex items-center justify-center text-white">
+                            <span class="material-symbols-outlined text-lg">account_balance</span>
                         </div>
                         <div>
-                            <h2 class="text-lg font-bold text-slate-900">Configurações do Asaas</h2>
-                            <p class="text-xs text-slate-500">Gerencie suas chaves de API para processamento de
-                                pagamentos.</p>
+                            <h3 class="text-base font-bold text-slate-900">Credenciais & Ambiente Asaas</h3>
+                            <p class="text-xs text-slate-500">Configure suas chaves de API e URLs de integração do Asaas.</p>
                         </div>
                     </div>
 
                     <div class="p-5 sm:p-8 space-y-8">
                         <div>
-                            <label
-                                class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">Ambiente
-                                (URL da API)</label>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">
+                                Ambiente (URL da API)
+                            </label>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                 <label
                                     class="flex items-center gap-4 p-4 border-2 rounded-2xl cursor-pointer transition-all {{ str_contains($settings['asaas_url'] ?? '', 'sandbox') ? 'border-amber-400 bg-amber-50/50' : 'border-slate-200 hover:border-slate-300' }}"
@@ -1111,9 +1167,9 @@
                         </div>
 
                         <div x-data="{ show: false }">
-                            <label
-                                class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">Chave
-                                de API (Access Token)</label>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">
+                                Chave de API (Access Token)
+                            </label>
                             <div class="relative">
                                 <input :type="show ? 'text' : 'password'" name="asaas_api_key"
                                     value="{{ $settings['asaas_api_key'] ? '********************************' : '' }}"
@@ -1129,44 +1185,39 @@
                                 <div class="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-xl flex items-start gap-2">
                                     <span class="material-symbols-outlined text-blue-500 text-sm mt-0.5">info</span>
                                     <p class="text-[10px] text-blue-600 leading-relaxed">
-                                        Uma chave está configurada e armazenada com segurança. Para mantê-la, deixe o campo
-                                        como está.
+                                        Chave configurada e salva com segurança. Deixe inalterado para manter.
                                     </p>
                                 </div>
                             @else
                                 <div class="mt-3 p-3 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-2">
                                     <span class="material-symbols-outlined text-amber-500 text-sm mt-0.5">warning</span>
                                     <p class="text-[10px] text-amber-700 leading-relaxed">
-                                        Nenhuma chave configurada. Os pagamentos não funcionarão até que uma chave válida
-                                        seja inserida.
+                                        Nenhuma chave configurada. Insira sua chave do Asaas.
                                     </p>
                                 </div>
                             @endif
                         </div>
 
-                        {{-- Webhook Section --}}
+                        {{-- Webhook Section Asaas --}}
                         <div class="pt-6 border-t border-slate-100">
-                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">URL
-                                do Webhook</label>
-                            <p class="text-xs text-slate-500 mb-3">Copie e cadastre no painel Asaas em
-                                <strong>Integrações → Webhook</strong>.
-                            </p>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">
+                                URL do Webhook do Asaas
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">Copie e cadastre no painel Asaas em <strong>Integrações → Webhook</strong>.</p>
                             <div class="flex items-center gap-2">
-                                <input type="text" readonly id="webhook-url-field" value="{{ url('/webhooks/asaas') }}"
+                                <input type="text" readonly id="webhook-url-field-asaas" value="{{ url('/webhooks/asaas') }}"
                                     class="flex-1 bg-slate-50 border-slate-200 rounded-xl px-4 py-3 text-sm font-mono text-slate-700">
                                 <button type="button"
-                                    onclick="navigator.clipboard.writeText(document.getElementById('webhook-url-field').value); this.innerHTML='<span class=\'material-symbols-outlined text-emerald-500\'>check</span>'; setTimeout(()=>this.innerHTML='<span class=\'material-symbols-outlined\'>content_copy</span>',2000);"
+                                    onclick="navigator.clipboard.writeText(document.getElementById('webhook-url-field-asaas').value); this.innerHTML='<span class=\'material-symbols-outlined text-emerald-500\'>check</span>'; setTimeout(()=>this.innerHTML='<span class=\'material-symbols-outlined\'>content_copy</span>',2000);"
                                     class="p-3 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors text-slate-600">
                                     <span class="material-symbols-outlined">content_copy</span>
                                 </button>
                             </div>
                             <div class="mt-6" x-data="{ showTok: false }">
-                                <label
-                                    class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">Token
-                                    de Validação (opcional)</label>
-                                <p class="text-[10px] text-slate-400 mb-3">Se definido, valida o header <code
-                                        class="bg-slate-100 px-1 rounded">asaas-access-token</code> em cada requisição.
-                                </p>
+                                <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">
+                                    Token de Validação do Webhook (opcional)
+                                </label>
+                                <p class="text-[10px] text-slate-400 mb-3">Valida o header <code class="bg-slate-100 px-1 rounded">asaas-access-token</code> em cada requisição.</p>
                                 <div class="relative">
                                     <input :type="showTok ? 'text' : 'password'" name="asaas_webhook_token"
                                         value="{{ $settings['asaas_webhook_token'] ?? '' ? '********************************' : '' }}"
@@ -1182,6 +1233,106 @@
                         </div>
                     </div>
                 </div>
+
+                {{-- Painel de Configurações do Mercado Pago --}}
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden"
+                     x-show="activeGateway === 'mercadopago'" x-transition>
+                    <div class="p-6 sm:p-8 border-b border-slate-50 flex items-center gap-4 bg-slate-50/50">
+                        <div class="size-10 bg-sky-500 rounded-xl flex items-center justify-center text-white">
+                            <span class="material-symbols-outlined text-lg">credit_card</span>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Credenciais Mercado Pago</h3>
+                            <p class="text-xs text-slate-500">Insira suas credenciais obtidas no Portal de Desenvolvedores do Mercado Pago.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-5 sm:p-8 space-y-8">
+                        {{-- Access Token --}}
+                        <div x-data="{ show: false }">
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2 block">
+                                Access Token (Token de Acesso) <span class="text-red-500">*</span>
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">Chave privada de produção ou teste (inicia com <code class="bg-slate-100 px-1 rounded font-mono">APP_USR-</code> ou <code class="bg-slate-100 px-1 rounded font-mono">TEST-</code>).</p>
+                            <div class="relative">
+                                <input :type="show ? 'text' : 'password'" name="mercadopago_access_token"
+                                    value="{{ $settings['mercadopago_access_token'] ? '********************************' : '' }}"
+                                    class="w-full bg-slate-50 border-slate-200 rounded-xl px-4 py-3 pr-14 text-sm font-mono focus:ring-slate-900 focus:border-slate-900 transition-all"
+                                    placeholder="APP_USR-xxxxxx-xxxxxx...">
+                                <button type="button" @click="show = !show"
+                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 transition-colors">
+                                    <span class="material-symbols-outlined text-lg"
+                                        x-text="show ? 'visibility_off' : 'visibility'"></span>
+                                </button>
+                            </div>
+                            @if($settings['mercadopago_access_token'])
+                                <div class="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-xl flex items-start gap-2">
+                                    <span class="material-symbols-outlined text-blue-500 text-sm mt-0.5">info</span>
+                                    <p class="text-[10px] text-blue-600 leading-relaxed">
+                                        Access Token configurado e protegido. Deixe inalterado para manter o token existente.
+                                    </p>
+                                </div>
+                            @else
+                                <div class="mt-3 p-3 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-2">
+                                    <span class="material-symbols-outlined text-amber-500 text-sm mt-0.5">warning</span>
+                                    <p class="text-[10px] text-amber-700 leading-relaxed">
+                                        Nenhum Access Token configurado. Os pagamentos via Mercado Pago requerem esta chave.
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+
+                        {{-- Public Key --}}
+                        <div>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2 block">
+                                Public Key (Chave Pública)
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">Chave pública para validação de cartão e formulários seguros.</p>
+                            <input type="text" name="mercadopago_public_key" value="{{ $settings['mercadopago_public_key'] ?? '' }}"
+                                class="w-full bg-slate-50 border-slate-200 rounded-xl px-4 py-3 text-sm font-mono focus:ring-slate-900 focus:border-slate-900 transition-all"
+                                placeholder="APP_USR-xxxxxx ou TEST-xxxxxx">
+                        </div>
+
+                        {{-- Webhook Secret --}}
+                        <div x-data="{ showSecret: false }">
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2 block">
+                                Webhook Secret / Chave Secreta de Assinatura (opcional)
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">Chave de assinatura de webhooks configurada na aplicação Mercado Pago para validar a origem das notificações.</p>
+                            <div class="relative">
+                                <input :type="showSecret ? 'text' : 'password'" name="mercadopago_webhook_secret"
+                                    value="{{ $settings['mercadopago_webhook_secret'] ? '********************************' : '' }}"
+                                    class="w-full bg-slate-50 border-slate-200 rounded-xl px-4 py-3 pr-14 text-sm font-mono focus:ring-slate-900 focus:border-slate-900 transition-all"
+                                    placeholder="Chave secreta de validação HMAC (opcional)">
+                                <button type="button" @click="showSecret = !showSecret"
+                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 transition-colors">
+                                    <span class="material-symbols-outlined text-lg"
+                                        x-text="showSecret ? 'visibility_off' : 'visibility'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        {{-- Webhook Section Mercado Pago --}}
+                        <div class="pt-6 border-t border-slate-100">
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3 block">
+                                URL do Webhook do Mercado Pago
+                            </label>
+                            <p class="text-xs text-slate-500 mb-3">
+                                Cadastre esta URL no portal Mercado Pago Developers em <strong>Sua Aplicação → Webhooks</strong> marcando o evento <strong>Pagamentos (Payments)</strong>:
+                            </p>
+                            <div class="flex items-center gap-2">
+                                <input type="text" readonly id="webhook-url-field-mp" value="{{ url('/webhooks/mercadopago') }}"
+                                    class="flex-1 bg-slate-50 border-slate-200 rounded-xl px-4 py-3 text-sm font-mono text-slate-700">
+                                <button type="button"
+                                    onclick="navigator.clipboard.writeText(document.getElementById('webhook-url-field-mp').value); this.innerHTML='<span class=\'material-symbols-outlined text-emerald-500\'>check</span>'; setTimeout(()=>this.innerHTML='<span class=\'material-symbols-outlined\'>content_copy</span>',2000);"
+                                    class="p-3 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors text-slate-600">
+                                    <span class="material-symbols-outlined">content_copy</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             </div>
 
             <div x-show="activeTab === 'shipping'" x-transition class="space-y-6" x-data="{

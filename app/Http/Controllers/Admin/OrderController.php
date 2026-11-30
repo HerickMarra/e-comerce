@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Gateways\AsaasGateway;
 use App\Http\Controllers\Controller;
+use App\Interfaces\PaymentGatewayInterface;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Services\EnviaMaisService;
 use App\Services\MelhorEnvioService;
 use App\Services\OrderPaymentService;
+use App\Services\PaymentGatewayManager;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
@@ -280,7 +282,7 @@ class OrderController extends Controller
         return back()->with('error', 'Falha ao contratar frete na EnviaMais. Verifique os logs.');
     }
 
-    public function refund(Request $request, Order $order, AsaasGateway $gateway)
+    public function refund(Request $request, Order $order, PaymentGatewayManager $gatewayManager)
     {
         $request->validate([
             'reason' => 'required|string|max:500',
@@ -291,6 +293,7 @@ class OrderController extends Controller
         }
 
         try {
+            $gateway = $gatewayManager->forOrder($order);
             $gateway->refundPayment(
                 paymentId: $order->payment_id,
                 amount: (float) $order->total_amount,
@@ -300,21 +303,24 @@ class OrderController extends Controller
             $order->restoreStock();
             $order->update(['status' => 'refunded']);
 
+            $gatewayLabel = ($order->payment_gateway === 'mercadopago') ? 'Mercado Pago' : 'Asaas';
+
             $order->recordHistory(
                 action: 'refund_requested',
                 title: 'Reembolso Solicitado e Processado',
-                description: "Reembolso no valor de R$ " . number_format($order->total_amount, 2, ',', '.') . " processado no gateway. Motivo: {$request->reason}",
+                description: "Reembolso no valor de R$ " . number_format($order->total_amount, 2, ',', '.') . " processado no gateway {$gatewayLabel}. Motivo: {$request->reason}",
                 metadata: [
                     'amount' => $order->total_amount,
                     'reason' => $request->reason,
                     'payment_id' => $order->payment_id,
+                    'gateway' => $order->payment_gateway ?? 'asaas',
                 ],
                 user: auth()->user()
             );
 
             return back()->with('success', 'Reembolso solicitado e processado com sucesso no gateway!');
         } catch (\Throwable $e) {
-            \Log::error('Erro ao estornar pedido no Asaas: ' . $e->getMessage(), ['order_id' => $order->id]);
+            \Log::error('Erro ao estornar pedido no gateway: ' . $e->getMessage(), ['order_id' => $order->id]);
 
             $order->recordHistory(
                 action: 'refund_failed',

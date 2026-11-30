@@ -15,9 +15,13 @@ class SettingsController extends Controller
     {
         $settings = [
             // Payment Gateway
+            'payment_gateway' => Setting::get('payment_gateway', 'asaas'),
             'asaas_url' => Setting::get('asaas_url', config('services.asaas.url')),
             'asaas_api_key' => Setting::get('asaas_api_key', config('services.asaas.key')),
             'asaas_webhook_token' => Setting::get('asaas_webhook_token'),
+            'mercadopago_access_token' => Setting::get('mercadopago_access_token', config('services.mercadopago.access_token')),
+            'mercadopago_public_key' => Setting::get('mercadopago_public_key', config('services.mercadopago.public_key')),
+            'mercadopago_webhook_secret' => Setting::get('mercadopago_webhook_secret', config('services.mercadopago.webhook_secret')),
 
             // Shipping Provider & Melhor Envio
             'shipping_provider' => Setting::get('shipping_provider', 'melhorenvio'),
@@ -144,6 +148,10 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         // Payment Gateway
+        if ($request->has('payment_gateway')) {
+            Setting::set('payment_gateway', $request->payment_gateway);
+        }
+
         if ($request->has('asaas_url')) {
             Setting::set('asaas_url', $request->asaas_url);
         }
@@ -157,6 +165,25 @@ class SettingsController extends Controller
         // Webhook token
         if ($request->has('asaas_webhook_token') && $request->asaas_webhook_token && !str_contains($request->asaas_webhook_token, '****')) {
             Setting::set('asaas_webhook_token', $request->asaas_webhook_token, true);
+        }
+
+        // Mercado Pago Credentials
+        if ($request->has('mercadopago_access_token')) {
+            if ($request->mercadopago_access_token && !str_contains($request->mercadopago_access_token, '****')) {
+                Setting::set('mercadopago_access_token', trim($request->mercadopago_access_token), true);
+            }
+        }
+
+        if ($request->has('mercadopago_public_key')) {
+            if ($request->mercadopago_public_key && !str_contains($request->mercadopago_public_key, '****')) {
+                Setting::set('mercadopago_public_key', trim($request->mercadopago_public_key));
+            }
+        }
+
+        if ($request->has('mercadopago_webhook_secret')) {
+            if ($request->mercadopago_webhook_secret && !str_contains($request->mercadopago_webhook_secret, '****')) {
+                Setting::set('mercadopago_webhook_secret', trim($request->mercadopago_webhook_secret), true);
+            }
         }
 
         // Visual Identity & Store Presentation

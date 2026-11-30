@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Interfaces\PaymentGatewayInterface;
 use App\Models\Setting;
+use App\Services\PaymentGatewayManager;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -10,7 +12,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(PaymentGatewayManager::class);
+
+        $this->app->bind(PaymentGatewayInterface::class, function ($app) {
+            return $app->make(PaymentGatewayManager::class)->gateway();
+        });
     }
 
     public function boot(): void

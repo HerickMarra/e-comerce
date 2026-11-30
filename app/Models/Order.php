@@ -15,6 +15,7 @@ class Order extends Model
         'shipping_amount',
         'total_amount',
         'payment_method',
+        'payment_gateway',
         'payment_id',
         'address_info',
         'notes',

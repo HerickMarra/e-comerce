@@ -6,7 +6,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB; // Added for DB facade
 use App\Models\Order; // Added for Order model
-use App\Gateways\AsaasGateway; // Added for AsaasGateway
+use App\Gateways\AsaasGateway;
+use App\Interfaces\PaymentGatewayInterface;
+use App\Services\PaymentGatewayManager;
+use App\Services\AsaasService;
+use App\Services\MercadoPagoService;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\DynamicEmail;
 use App\Models\EmailTemplate;
@@ -41,7 +45,7 @@ class CheckoutController extends Controller
         return view('checkout.index', compact('cart', 'subtotal', 'shipping', 'total', 'addresses', 'defaultCep', 'seo'));
     }
 
-    public function process(Request $request, AsaasGateway $gateway)
+    public function process(Request $request, PaymentGatewayInterface $gateway)
     {
         $cart = session()->get('cart', []);
         if (empty($cart)) {
@@ -293,30 +297,33 @@ class CheckoutController extends Controller
             $paymentResult = $gateway->createPayment($order, $request->all());
 
             if ($paymentResult['success']) {
+                $gatewayName = $paymentResult['gateway'] ?? ($order->payment_gateway ?? 'asaas');
                 $order->update([
                     'payment_id' => $paymentResult['payment_id'],
+                    'payment_gateway' => $gatewayName,
                 ]);
 
                 // Audit history: gateway billing / PIX generated
                 $isPix = strtolower($request->payment_method ?? '') === 'pix';
+                $gatewayLabel = $gatewayName === 'mercadopago' ? 'Mercado Pago' : 'Asaas';
                 $order->recordHistory(
                     action: $isPix ? 'pix_generated' : 'credit_card_processed',
                     title: $isPix ? 'Código PIX Gerado no Gateway' : 'Cobrança Criada no Gateway',
                     description: $isPix 
-                        ? "Código PIX gerado com sucesso no gateway Asaas (ID: {$paymentResult['payment_id']})."
-                        : "Cobrança de cartão criada no gateway Asaas (ID: {$paymentResult['payment_id']}).",
+                        ? "Código PIX gerado com sucesso no gateway {$gatewayLabel} (ID: {$paymentResult['payment_id']})."
+                        : "Cobrança de cartão criada no gateway {$gatewayLabel} (ID: {$paymentResult['payment_id']}).",
                     metadata: [
-                        'gateway' => 'asaas',
+                        'gateway' => $gatewayName,
                         'payment_id' => $paymentResult['payment_id'],
                         'status' => $paymentResult['status'] ?? null,
                     ],
                     user: null,
-                    actorName: 'Gateway Asaas'
+                    actorName: "Gateway {$gatewayLabel}"
                 );
 
                 // Check if payment was approved immediately (e.g. Credit Card)
-                $asaasStatus = $paymentResult['status'] ?? '';
-                if (in_array($asaasStatus, ['CONFIRMED', 'RECEIVED'])) {
+                $paymentStatus = strtoupper($paymentResult['status'] ?? '');
+                if (in_array($paymentStatus, ['CONFIRMED', 'RECEIVED', 'APPROVED'])) {
                     OrderPaymentService::finalize($order);
                 }
 
@@ -338,7 +345,7 @@ class CheckoutController extends Controller
         }
     }
 
-    public function success(Order $order, \App\Services\AsaasService $asaasService)
+    public function success(Order $order, PaymentGatewayManager $gatewayManager)
     {
         $isAuthorized = (Auth::check() && $order->user_id === Auth::id())
             || (session('checkout_order_id') == $order->id)
@@ -352,12 +359,24 @@ class CheckoutController extends Controller
 
         if (!$paymentData && $order->payment_method === 'pix' && $order->payment_id) {
             try {
-                $pixData = $asaasService->getPixQrCode($order->payment_id);
-                if ($pixData) {
-                    $paymentData = [
-                        'pix_qr_code' => $pixData['encodedImage'] ?? null,
-                        'pix_copy_paste' => $pixData['payload'] ?? null,
-                    ];
+                $gateway = $gatewayManager->forOrder($order);
+                if ($gateway instanceof \App\Gateways\AsaasGateway) {
+                    $pixData = app(AsaasService::class)->getPixQrCode($order->payment_id);
+                    if ($pixData) {
+                        $paymentData = [
+                            'pix_qr_code' => $pixData['encodedImage'] ?? null,
+                            'pix_copy_paste' => $pixData['payload'] ?? null,
+                        ];
+                    }
+                } elseif ($gateway instanceof \App\Gateways\MercadoPagoGateway) {
+                    $payment = $gateway->getPayment($order->payment_id);
+                    if ($payment) {
+                        $poi = $payment['point_of_interaction']['transaction_data'] ?? [];
+                        $paymentData = [
+                            'pix_qr_code' => $poi['qr_code_base64'] ?? null,
+                            'pix_copy_paste' => $poi['qr_code'] ?? null,
+                        ];
+                    }
                 }
             } catch (\Exception $e) {
                 \Log::warning('Could not recover PIX data for order ' . $order->id . ': ' . $e->getMessage());
@@ -369,7 +388,7 @@ class CheckoutController extends Controller
         return view('checkout.success', compact('order', 'paymentData', 'seo'));
     }
 
-    public function checkStatus(Order $order, AsaasGateway $gateway)
+    public function checkStatus(Order $order, PaymentGatewayManager $gatewayManager)
     {
         $isAuthorized = (Auth::check() && $order->user_id === Auth::id())
             || (session('checkout_order_id') == $order->id)
@@ -393,9 +412,11 @@ class CheckoutController extends Controller
             return response()->json(['paid' => false]);
         }
 
+        $gateway = $gatewayManager->forOrder($order);
         $payment = $gateway->getPayment($order->payment_id);
 
-        if ($payment && in_array($payment['status'], ['RECEIVED', 'CONFIRMED'])) {
+        $status = strtoupper($payment['status'] ?? '');
+        if ($payment && in_array($status, ['RECEIVED', 'CONFIRMED', 'APPROVED'])) {
             OrderPaymentService::finalize($order);
 
             $order->refresh();

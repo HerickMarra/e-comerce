@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Exempt external POST webhooks from CSRF verification
         $middleware->validateCsrfTokens(except: [
             'webhooks/asaas',
+            'webhooks/mercadopago',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
