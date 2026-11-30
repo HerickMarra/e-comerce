@@ -5,7 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductColor;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use App\Models\StockMovement;
+use Database\Seeders\AirsoftPescaCatalogSeeder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ProductController extends Controller
@@ -463,6 +470,33 @@ class ProductController extends Controller
 
         // 3. Keep total product stock aligned
         $product->update(['stock' => $totalStock]);
+    }
+
+    /**
+     * Reset the catalog back to default seed items.
+     */
+    public function resetCatalog(Request $request)
+    {
+        try {
+            Schema::disableForeignKeyConstraints();
+            ProductVariant::truncate();
+            ProductColor::truncate();
+            ProductImage::truncate();
+            StockMovement::truncate();
+            DB::table('category_product')->truncate();
+            Product::truncate();
+            Schema::enableForeignKeyConstraints();
+
+            $seeder = new AirsoftPescaCatalogSeeder();
+            $seeder->run();
+
+            return redirect()->route('admin.products.index')
+                ->with('success', 'Catálogo de produtos resetado com sucesso! Os itens padrão foram recarregados.');
+        } catch (\Throwable $e) {
+            Schema::enableForeignKeyConstraints();
+            return redirect()->route('admin.products.index')
+                ->with('error', 'Falha ao resetar catálogo de produtos: ' . $e->getMessage());
+        }
     }
 
     /**

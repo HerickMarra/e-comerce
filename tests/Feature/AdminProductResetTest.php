@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class AdminProductResetTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+    protected User $regularUser;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Role::findOrCreate('Super Admin');
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('Super Admin');
+
+        $this->regularUser = User::factory()->create();
+    }
+
+    public function test_guest_or_regular_user_cannot_reset_products()
+    {
+        $guestResponse = $this->post(route('admin.products.reset'));
+        $guestResponse->assertRedirect(route('login'));
+
+        $userResponse = $this->actingAs($this->regularUser)->post(route('admin.products.reset'));
+        $userResponse->assertForbidden();
+    }
+
+    public function test_admin_can_reset_product_catalog()
+    {
+        // Create custom product before reset
+        $customProduct = Product::create([
+            'name' => 'Produto Temporário Customizado',
+            'slug' => 'produto-temporario-customizado',
+            'brand' => 'Marca Teste',
+            'model_line' => 'Linha Teste',
+            'price' => 199.90,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $this->assertDatabaseHas('products', ['id' => $customProduct->id]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.products.reset'));
+
+        $response->assertRedirect(route('admin.products.index'));
+        $response->assertSessionHas('success');
+
+        // Old custom product should no longer exist
+        $this->assertDatabaseMissing('products', ['slug' => 'produto-temporario-customizado']);
+
+        // Default seeded catalog products should now exist
+        $this->assertGreaterThanOrEqual(20, Product::count());
+        $this->assertDatabaseHas('products', ['name' => 'Rifle Airsoft AEG M4A1 Carbine Full Metal 6mm']);
+    }
+
+    public function test_reset_button_and_modal_are_rendered_in_product_index_view()
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.products.index'));
+
+        $response->assertOk();
+        $response->assertSee('Resetar Produtos');
+        $response->assertSee('Resetar Todos os Produtos?');
+        $response->assertSee(route('admin.products.reset'));
+    }
+}

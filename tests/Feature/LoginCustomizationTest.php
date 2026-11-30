@@ -98,3 +98,4 @@ class LoginCustomizationTest extends TestCase
         $this->assertEquals('Aparência Atualizada', Setting::get('auth_login_title'));
     }
 }
+

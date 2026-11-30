@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::post('products/reset', [App\Http\Controllers\Admin\ProductController::class, 'resetCatalog'])->name('products.reset');
     Route::resource('products', App\Http\Controllers\Admin\ProductController::class);
     Route::resource('categories', App\Http\Controllers\Admin\CategoryController::class);
     Route::get('users/{user}/summary', [App\Http\Controllers\Admin\UserController::class, 'summary'])->name('users.summary');

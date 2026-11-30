@@ -3,6 +3,7 @@
 
     <div class="space-y-6 sm:space-y-8" x-data="{
         filterOpen: false,
+        resetModalOpen: false,
         activeSearch: '{{ request('search') }}',
         activeCategory: '{{ request('category') }}',
         activeStatus: '{{ request('status') }}',
@@ -20,6 +21,13 @@
                 <p class="text-slate-500 text-xs sm:text-sm mt-0.5">Gerencie os produtos, variações ativas, estoque por unidade e preços de venda.</p>
             </div>
             <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                <button type="button"
+                    @click="resetModalOpen = true"
+                    class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98]"
+                    title="Resetar catálogo para os produtos padrão">
+                    <span class="material-symbols-outlined text-lg">restart_alt</span>
+                    <span>Resetar Produtos</span>
+                </button>
                 <a href="{{ route('admin.products.create') }}"
                     class="inline-flex items-center justify-center px-5 sm:px-6 py-3.5 bg-primary hover:opacity-95 text-white font-bold rounded-2xl transition-all shadow-lg shadow-primary/25 gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98]">
                     <span class="material-symbols-outlined text-xl">add</span>
@@ -34,6 +42,15 @@
                 <div class="flex items-center gap-3">
                     <span class="material-symbols-outlined text-emerald-500 text-xl">check_circle</span>
                     <p class="text-emerald-700 dark:text-emerald-300 font-bold text-xs sm:text-sm">{{ session('success') }}</p>
+                </div>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="bg-rose-50 dark:bg-rose-950/40 border-l-4 border-rose-500 p-4 rounded-r-2xl flex items-center justify-between shadow-sm">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-rose-500 text-xl">error</span>
+                    <p class="text-rose-700 dark:text-rose-300 font-bold text-xs sm:text-sm">{{ session('error') }}</p>
                 </div>
             </div>
         @endif
@@ -620,4 +637,49 @@
             document.getElementById('deleteModal').classList.add('hidden');
         }
     </script>
+    {{-- Modal de Confirmação para Resetar Produtos --}}
+    <div x-show="resetModalOpen"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+        <div @click.away="resetModalOpen = false"
+             class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 dark:border-slate-800 space-y-5 text-center"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100">
+            
+            <div class="size-16 rounded-3xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto shadow-inner">
+                <span class="material-symbols-outlined text-3xl">restart_alt</span>
+            </div>
+
+            <div class="space-y-2">
+                <h3 class="text-xl font-black text-slate-900 dark:text-white">Resetar Todos os Produtos?</h3>
+                <p class="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                    Esta ação irá remover todos os produtos atuais e restaurar o catálogo padrão de demonstração (Airsoft, Pescaria, Barracas, Roupas e Equipamentos).
+                </p>
+                <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-2xl text-amber-800 dark:text-amber-300 text-xs text-left flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-base shrink-0 mt-0.5">warning</span>
+                    <span>Atenção: Quaisquer produtos personalizados cadastrados manualmente serão substituídos pelo catálogo inicial pré-configurado.</span>
+                </div>
+            </div>
+
+            <form action="{{ route('admin.products.reset') }}" method="POST" class="grid grid-cols-2 gap-3 pt-2">
+                @csrf
+                <button type="button" @click="resetModalOpen = false"
+                    class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer">
+                    Cancelar
+                </button>
+                <button type="submit"
+                    class="py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors shadow-lg shadow-rose-600/30 flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">check</span>
+                    <span>Sim, Resetar</span>
+                </button>
+            </form>
+        </div>
+    </div>
 </x-admin-layout>
