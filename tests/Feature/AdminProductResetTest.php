@@ -76,6 +76,7 @@ class AdminProductResetTest extends TestCase
 
         $response = $this->actingAs($this->admin)->post(route('admin.products.reset'), [
             'confirmation_code' => 'MARRA',
+            'reset_type' => 'default',
         ]);
 
         $response->assertRedirect(route('admin.products.index'));
@@ -89,6 +90,32 @@ class AdminProductResetTest extends TestCase
         $this->assertDatabaseHas('products', ['name' => 'Rifle Airsoft AEG M4A1 Carbine Full Metal 6mm']);
     }
 
+    public function test_admin_can_wipe_catalog_to_empty_with_marra_password()
+    {
+        $customProduct = Product::create([
+            'name' => 'Item para Zerar',
+            'slug' => 'item-para-zerar',
+            'brand' => 'Marca Teste',
+            'model_line' => 'Linha Teste',
+            'price' => 99.90,
+            'stock' => 5,
+            'is_active' => true,
+        ]);
+
+        $this->assertDatabaseHas('products', ['id' => $customProduct->id]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.products.reset'), [
+            'confirmation_code' => 'MARRA',
+            'reset_type' => 'empty',
+        ]);
+
+        $response->assertRedirect(route('admin.products.index'));
+        $response->assertSessionHas('success');
+
+        // Catalog must be completely empty (0 products)
+        $this->assertEquals(0, Product::count());
+    }
+
     public function test_reset_button_and_modal_are_rendered_in_product_index_view()
     {
         $response = $this->actingAs($this->admin)->get(route('admin.products.index'));
@@ -97,6 +124,9 @@ class AdminProductResetTest extends TestCase
         $response->assertSee('Resetar Produtos');
         $response->assertDontSee('MARRA');
         $response->assertSee('confirmation_code');
+        $response->assertSee('reset_type');
+        $response->assertSee('Restaurar Base Padrão');
+        $response->assertSee('Zerar Tudo');
         $response->assertSee(route('admin.products.reset'));
     }
 }

@@ -4,6 +4,7 @@
     <div class="space-y-6 sm:space-y-8" x-data="{
         filterOpen: false,
         resetModalOpen: false,
+        resetType: 'default',
         confirmCode: '',
         activeSearch: '{{ request('search') }}',
         activeCategory: '{{ request('category') }}',
@@ -23,9 +24,9 @@
             </div>
             <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                 <button type="button"
-                    @click="resetModalOpen = true; confirmCode = ''"
+                    @click="resetModalOpen = true; resetType = 'default'; confirmCode = ''"
                     class="inline-flex items-center justify-center px-4 sm:px-5 py-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-2xl border border-rose-200 dark:border-rose-800/60 transition-all gap-2 text-xs sm:text-sm w-full sm:w-auto shrink-0 active:scale-[0.98] cursor-pointer"
-                    title="Resetar catálogo para os produtos padrão">
+                    title="Resetar catálogo de produtos">
                     <span class="material-symbols-outlined text-lg">restart_alt</span>
                     <span>Resetar Produtos</span>
                 </button>
@@ -620,15 +621,54 @@
                 </div>
 
                 <div class="space-y-2">
-                    <h3 class="text-xl font-black text-slate-900 dark:text-white">Resetar Todos os Produtos?</h3>
+                    <h3 class="text-xl font-black text-slate-900 dark:text-white">Resetar Catálogo de Produtos</h3>
                     <p class="text-slate-500 text-xs sm:text-sm leading-relaxed">
-                        Esta ação irá apagar todos os produtos atuais e restaurar os <strong>24 itens padrão</strong> de demonstração (Airsoft, Pescaria, Barracas, Roupas e Equipamentos).
+                        Escolha se deseja restaurar os produtos padrão da loja ou se deseja apagar tudo e deixar o catálogo 100% zerado.
                     </p>
                 </div>
 
-                {{-- Formulário de Confirmação com Senha de Segurança --}}
+                {{-- Formulário de Confirmação com Escolha de Ação & Senha --}}
                 <form action="{{ route('admin.products.reset') }}" method="POST" class="space-y-4 text-left">
                     @csrf
+                    
+                    {{-- Seleção do Tipo de Reset (Base Padrão vs Zerar Tudo) --}}
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                            Escolha a ação desejada:
+                        </label>
+                        <div class="space-y-2">
+                            {{-- Opção 1: Base Padrão --}}
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border-2 cursor-pointer transition-all"
+                                   :class="resetType === 'default' ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'">
+                                <input type="radio" name="reset_type" value="default" x-model="resetType" class="mt-1 text-primary focus:ring-primary">
+                                <div class="min-w-0">
+                                    <span class="block text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined text-base text-primary">inventory_2</span>
+                                        Restaurar Base Padrão (24 Itens)
+                                    </span>
+                                    <span class="block text-[11px] text-slate-500 leading-tight mt-0.5">
+                                        Carrega os 24 produtos pré-configurados de Airsoft, Pescaria, Barracas e Equipamentos com fotos e estoque.
+                                    </span>
+                                </div>
+                            </label>
+
+                            {{-- Opção 2: Zerar Tudo (0 Produtos) --}}
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border-2 cursor-pointer transition-all"
+                                   :class="resetType === 'empty' ? 'border-rose-500 bg-rose-50/60 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'">
+                                <input type="radio" name="reset_type" value="empty" x-model="resetType" class="mt-1 text-rose-600 focus:ring-rose-500">
+                                <div class="min-w-0">
+                                    <span class="block text-xs font-black text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined text-base text-rose-600">delete_sweep</span>
+                                        Zerar Tudo (Deixar Catálogo Vazio)
+                                    </span>
+                                    <span class="block text-[11px] text-slate-500 leading-tight mt-0.5">
+                                        Remove todos os produtos, fotos, cores e variações. A loja ficará com <strong>0 produtos cadastrados</strong>.
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
                             Digite a senha de segurança para confirmar:
@@ -649,10 +689,10 @@
                         </button>
                         <button type="submit"
                             :disabled="confirmCode.trim().length === 0"
-                            :class="confirmCode.trim().length > 0 ? 'bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-lg shadow-rose-600/30' : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed opacity-50'"
+                            :class="confirmCode.trim().length > 0 ? (resetType === 'empty' ? 'bg-rose-700 hover:bg-rose-800' : 'bg-rose-600 hover:bg-rose-700') + ' cursor-pointer shadow-lg shadow-rose-600/30' : 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed opacity-50'"
                             class="py-3 px-4 rounded-xl text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5">
-                            <span class="material-symbols-outlined text-sm">check</span>
-                            <span>Confirmar Reset</span>
+                            <span class="material-symbols-outlined text-sm" x-text="resetType === 'empty' ? 'delete_sweep' : 'restart_alt'"></span>
+                            <span x-text="resetType === 'empty' ? 'Zerar Catálogo' : 'Restaurar Base Padrão'"></span>
                         </button>
                     </div>
                 </form>

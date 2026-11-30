@@ -473,7 +473,7 @@ class ProductController extends Controller
     }
 
     /**
-     * Reset the catalog back to default seed items.
+     * Reset the catalog: either restores default seed catalog or wipes all products to 0.
      */
     public function resetCatalog(Request $request)
     {
@@ -482,6 +482,8 @@ class ProductController extends Controller
             return redirect()->route('admin.products.index')
                 ->with('error', 'Senha de segurança incorreta! Reset do catálogo não autorizado.');
         }
+
+        $resetType = $request->input('reset_type', 'default'); // 'default' ou 'empty'
 
         try {
             Schema::disableForeignKeyConstraints();
@@ -494,18 +496,23 @@ class ProductController extends Controller
             DB::table('products')->delete();
             Schema::enableForeignKeyConstraints();
 
+            if ($resetType === 'empty') {
+                return redirect()->route('admin.products.index')
+                    ->with('success', 'Catálogo de produtos zerado com sucesso! Todos os produtos foram removidos.');
+            }
+
             $seeder = new AirsoftPescaCatalogSeeder();
             $seeder->run();
 
             return redirect()->route('admin.products.index')
-                ->with('success', 'Catálogo de produtos resetado com sucesso! Os 24 itens padrão foram recarregados.');
+                ->with('success', 'Catálogo padrão restaurado com sucesso! Os 24 itens de demonstração foram recarregados.');
         } catch (\Throwable $e) {
             Schema::enableForeignKeyConstraints();
             \Illuminate\Support\Facades\Log::error('Erro ao resetar catálogo de produtos: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
             ]);
             return redirect()->route('admin.products.index')
-                ->with('error', 'Falha ao resetar catálogo de produtos: ' . $e->getMessage());
+                ->with('error', 'Falha ao processar reset do catálogo: ' . $e->getMessage());
         }
     }
 
