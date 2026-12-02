@@ -20,7 +20,52 @@
             </div>
         </div>
 
-        <form id="productFormTag" x-ref="productFormRef" action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-8" @submit.prevent="validateAndSubmit($event)">
+        {{-- Alertas de Erro do Servidor --}}
+        @if ($errors->any())
+            <div id="serverErrorAlert" class="p-4 sm:p-5 rounded-2xl bg-red-50 dark:bg-red-950/40 border-2 border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-red-600 dark:text-red-400 text-2xl shrink-0 mt-0.5">error</span>
+                    <div class="space-y-1.5">
+                        <h3 class="text-sm font-black uppercase tracking-wider text-red-800 dark:text-red-200">Não foi possível cadastrar o produto. Corrija os itens abaixo:</h3>
+                        <ul class="list-disc list-inside text-xs font-bold space-y-1">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="p-4 sm:p-5 rounded-2xl bg-red-50 dark:bg-red-950/40 border-2 border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 shadow-sm flex items-center gap-3">
+                <span class="material-symbols-outlined text-red-600 dark:text-red-400 text-2xl shrink-0">error</span>
+                <p class="text-xs sm:text-sm font-bold">{{ session('error') }}</p>
+            </div>
+        @endif
+
+        {{-- Alerta de Validação no Formulário (Client-side) --}}
+        <div x-ref="clientErrorAlert" x-show="clientErrors.length > 0" x-cloak x-transition
+            class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-2xl shrink-0 mt-0.5">warning</span>
+                    <div class="space-y-1.5">
+                        <h3 class="text-sm font-black uppercase tracking-wider text-amber-900 dark:text-amber-100">Preencha os campos obrigatórios antes de salvar:</h3>
+                        <ul class="list-disc list-inside text-xs font-bold space-y-1">
+                            <template x-for="(err, idx) in clientErrors" :key="idx">
+                                <li x-text="err"></li>
+                            </template>
+                        </ul>
+                    </div>
+                </div>
+                <button type="button" @click="clientErrors = []" class="text-amber-600 hover:text-amber-800 p-1 rounded-lg">
+                    <span class="material-symbols-outlined text-lg">close</span>
+                </button>
+            </div>
+        </div>
+
+        <form id="productFormTag" x-ref="productFormRef" action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-8" novalidate @submit.prevent="validateAndSubmit($event)">
             @csrf
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -261,9 +306,6 @@
                                     class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-orange-600 text-white text-xs font-bold hover:scale-105 transition-all flex items-center gap-1.5">
                                     <span class="size-2 rounded-full bg-white"></span> Laranja
                                 </button>
-                            </div>
-                        </div>
-                                </button>
                                 <button type="button" @click="addPresetColor('#DC2626', 'Vermelho')"
                                     class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-red-600 text-white text-xs font-bold hover:scale-105 transition-all flex items-center gap-1.5">
                                     <span class="size-2 rounded-full bg-white"></span> Vermelho
@@ -462,13 +504,21 @@
 
                         {{-- Ou adicionar URL externa --}}
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                            <input type="url" x-model="externalUrl" placeholder="Ou cole a URL de uma imagem da internet (https://...)"
-                                class="w-full sm:flex-1 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs font-mono focus:ring-primary focus:border-primary border">
+                            <input type="text" x-model="externalUrl" @keydown.enter.prevent="addExternalImage()" placeholder="Ou cole a URL de uma imagem da internet (https://...)"
+                                class="w-full sm:flex-1 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs font-mono focus:ring-primary focus:border-primary border text-slate-900 dark:text-white">
                             <button type="button" @click="addExternalImage()"
                                 class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 dark:bg-slate-700 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors">
                                 Adicionar
                             </button>
                         </div>
+
+                        @if ($errors->has('images') || $errors->has('images.*') || $errors->has('image_urls.*'))
+                            <div class="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-600 dark:text-red-400 font-bold space-y-1">
+                                @foreach ($errors->get('images') as $msg) <p>{{ $msg }}</p> @endforeach
+                                @foreach ($errors->get('images.*') as $msgs) @foreach ((array) $msgs as $msg) <p>{{ $msg }}</p> @endforeach @endforeach
+                                @foreach ($errors->get('image_urls.*') as $msgs) @foreach ((array) $msgs as $msg) <p>{{ $msg }}</p> @endforeach @endforeach
+                            </div>
+                        @endif
 
                         {{-- Preview Grid Reordenável --}}
                         <div x-ref="sortableContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-4" x-show="images.length > 0">
@@ -575,12 +625,13 @@
                                         class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-emerald-500 focus:border-emerald-500 transition-all font-bold py-3 pl-12 pr-4 border-2 text-sm text-slate-900 dark:text-white"
                                         placeholder="Ex: 599,90">
                                 </div>
-                                <template x-if="comparePrice > price && price > 0">
+                                <template x-if="Number(comparePrice) > Number(price) && Number(price) > 0">
                                     <p class="mt-1.5 text-xs text-emerald-600 font-bold flex items-center gap-1">
                                         <span class="material-symbols-outlined text-sm">local_offer</span>
-                                        Desconto de <span x-text="Math.round(((comparePrice - price) / comparePrice) * 100)"></span>% OFF
+                                        Desconto de <span x-text="Math.round(((Number(comparePrice) - Number(price)) / Number(comparePrice)) * 100)"></span>% OFF
                                     </p>
                                 </template>
+                                @error('compare_price') <p class="mt-1 text-xs text-red-500 font-bold">{{ $message }}</p> @enderror
                             </div>
 
                             <div>
@@ -597,7 +648,8 @@
 
                             <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
                                 <label class="flex items-center gap-3 cursor-pointer">
-                                    <input type="checkbox" name="is_active" value="1" checked class="rounded border-slate-300 text-primary focus:ring-primary size-5">
+                                    <input type="hidden" name="is_active" value="0">
+                                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', '1') ? 'checked' : '' }} class="rounded border-slate-300 text-primary focus:ring-primary size-5">
                                     <div>
                                         <span class="text-xs font-bold text-slate-900 dark:text-white block">Produto Ativo na Loja</span>
                                         <span class="text-[10px] text-slate-400">Visível no catálogo e buscas</span>
@@ -615,14 +667,21 @@
                         </h2>
 
                         <div class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-1">
-                            @foreach($categories as $category)
+                            @forelse($categories as $category)
                                 <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors">
                                     <input type="checkbox" name="categories[]" value="{{ $category->id }}"
                                         {{ in_array($category->id, old('categories', [])) ? 'checked' : '' }}
                                         class="rounded border-slate-300 text-primary focus:ring-primary size-4">
                                     <span class="text-xs font-bold text-slate-800 dark:text-slate-200">{{ $category->name }}</span>
                                 </label>
-                            @endforeach
+                            @empty
+                                <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 space-y-2">
+                                    <p class="font-bold">Nenhuma categoria cadastrada.</p>
+                                    <a href="{{ route('admin.categories.index') }}" class="inline-flex items-center gap-1 underline font-black">
+                                        Cadastrar categoria agora
+                                    </a>
+                                </div>
+                            @endforelse
                         </div>
                         @error('categories') <p class="text-xs text-red-500 font-bold">{{ $message }}</p> @enderror
                     </div>
@@ -683,10 +742,11 @@
 
                     <!-- Botões de Envio -->
                     <div class="pt-2 flex flex-col gap-3">
-                        <button type="submit"
-                            class="w-full py-4 bg-primary hover:opacity-95 text-white font-black text-base rounded-2xl transition-all shadow-xl shadow-primary/25 flex items-center justify-center gap-2">
-                            <span class="material-symbols-outlined">save</span>
-                            Salvar Produto
+                        <button type="submit" :disabled="submitting"
+                            :class="submitting ? 'opacity-70 cursor-wait' : 'hover:opacity-95'"
+                            class="w-full py-4 bg-primary text-white font-black text-base rounded-2xl transition-all shadow-xl shadow-primary/25 flex items-center justify-center gap-2">
+                            <span class="material-symbols-outlined" :class="submitting ? 'animate-spin' : ''" x-text="submitting ? 'sync' : 'save'"></span>
+                            <span x-text="submitting ? 'Salvando Produto...' : 'Salvar Produto'"></span>
                         </button>
                         <a href="{{ route('admin.products.index') }}"
                             class="w-full py-3.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-bold rounded-2xl transition-all text-center text-xs">
@@ -702,22 +762,45 @@
         <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
         <script>
             function productForm() {
+                @php
+                    $oldColors = old('colors');
+                    $initialColors = (is_array($oldColors) && count($oldColors) > 0)
+                        ? array_values(array_map(fn($c) => [
+                            'hex' => $c['hex'] ?? '#000000',
+                            'name' => $c['name'] ?? '',
+                        ], $oldColors))
+                        : [['hex' => '#000000', 'name' => 'Preto']];
+
+                    $oldSizes = old('sizes');
+                    $initialSizes = (is_array($oldSizes) && count($oldSizes) > 0)
+                        ? array_values($oldSizes)
+                        : ['Único'];
+
+                    $oldMatrix = old('matrix');
+                    $initialMatrix = (is_array($oldMatrix) && count($oldMatrix) > 0)
+                        ? $oldMatrix
+                        : [0 => ['Único' => 5]];
+                @endphp
                 return {
-                    brand: '{{ old('brand') }}',
-                    gender: '{{ old('gender', 'Unissex') }}',
-                    price: {{ old('price', 0) }},
-                    comparePrice: {{ old('compare_price', 0) }},
+                    brand: @json(old('brand', '')),
+                    gender: @json(old('gender') ?: 'Unissex'),
+                    price: @json(old('price') !== null && old('price') !== '' ? (float) old('price') : ''),
+                    comparePrice: @json(old('compare_price') !== null && old('compare_price') !== '' ? (float) old('compare_price') : ''),
                     
                     // Universal variation presets & active sizes
                     allSizes: ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XXG', 'Único', '36', '37', '38', '39', '40', '41', '42', '43', '44', '0.20g', '0.25g', '0.28g', '6mm', 'Manivela Direita', 'Manivela Esquerda'],
-                    selectedSizes: {!! json_encode(old('sizes', ['Único'])) !!},
+                    selectedSizes: @json($initialSizes),
                     customSizeInput: '',
 
                     // Box dimensions for Melhor Envio
-                    boxWeight: {{ old('weight', 0.5) }},
-                    boxHeight: {{ old('height', 10) }},
-                    boxWidth: {{ old('width', 20) }},
-                    boxLength: {{ old('length', 25) }},
+                    boxWeight: @json(old('weight') !== null && old('weight') !== '' ? (float) old('weight') : 0.5),
+                    boxHeight: @json(old('height') !== null && old('height') !== '' ? (float) old('height') : 10),
+                    boxWidth: @json(old('width') !== null && old('width') !== '' ? (float) old('width') : 20),
+                    boxLength: @json(old('length') !== null && old('length') !== '' ? (float) old('length') : 25),
+
+                    // Form feedback states
+                    clientErrors: [],
+                    submitting: false,
 
                     setPackageDimensions(w, h, wi, l) {
                         this.boxWeight = w;
@@ -731,12 +814,10 @@
                     },
 
                     // Colors
-                    colors: [
-                        { hex: '#000000', name: 'Preto' }
-                    ],
+                    colors: @json($initialColors),
 
                     // Variation Inventory Matrix
-                    matrixStock: {!! json_encode(old('matrix', [0 => ['Único' => 5]])) !!},
+                    matrixStock: @json((object) $initialMatrix),
 
                     // Images
                     images: [],
@@ -811,21 +892,33 @@
                             }
                         }
                         this.colors.splice(index, 1);
-                        delete this.matrixStock[index];
+                        // Re-index matrixStock keys so remaining colors preserve their stock rows
+                        const updatedMatrix = {};
+                        Object.keys(this.matrixStock).forEach((k) => {
+                            const numKey = parseInt(k, 10);
+                            if (isNaN(numKey)) {
+                                updatedMatrix[k] = this.matrixStock[k];
+                            } else if (numKey < index) {
+                                updatedMatrix[numKey] = this.matrixStock[k];
+                            } else if (numKey > index) {
+                                updatedMatrix[numKey - 1] = this.matrixStock[k];
+                            }
+                        });
+                        this.matrixStock = updatedMatrix;
                     },
 
                     // Matrix Methods
                     getMatrixStock(cIndex, size) {
                         if (!this.matrixStock[cIndex]) return 0;
                         const val = this.matrixStock[cIndex][size];
-                        return (typeof val !== 'undefined' && val !== null) ? val : 0;
+                        return (typeof val !== 'undefined' && val !== null) ? (parseInt(val, 10) || 0) : 0;
                     },
 
                     setMatrixStock(cIndex, size, val) {
                         if (!this.matrixStock[cIndex]) {
                             this.matrixStock[cIndex] = {};
                         }
-                        this.matrixStock[cIndex][size] = Math.max(0, parseInt(val) || 0);
+                        this.matrixStock[cIndex][size] = Math.max(0, parseInt(val, 10) || 0);
                     },
 
                     getColorTotalStock(cIndex) {
@@ -885,8 +978,8 @@
 
                     bulkFillMatrixPrompt() {
                         const val = prompt('Informe a quantidade padrão para todas as variações:', '5');
-                        if (val !== null && !isNaN(parseInt(val))) {
-                            const qty = Math.max(0, parseInt(val));
+                        if (val !== null && !isNaN(parseInt(val, 10))) {
+                            const qty = Math.max(0, parseInt(val, 10));
                             for (let i = 0; i < this.colors.length; i++) {
                                 for (const size of this.selectedSizes) {
                                     this.setMatrixStock(i, size, qty);
@@ -924,12 +1017,22 @@
                                     }
                                 });
                             }
+
+                            const serverErr = document.getElementById('serverErrorAlert');
+                            if (serverErr) {
+                                serverErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
                         });
                     },
 
                     handleFileUpload(event) {
                         const files = Array.from(event.target.files || (event.dataTransfer && event.dataTransfer.files) || []);
                         files.forEach(file => {
+                            if (file.size > 10 * 1024 * 1024) {
+                                this.clientErrors = [`A imagem "${file.name}" excede o tamanho máximo permitido de 10MB.`];
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                                return;
+                            }
                             const reader = new FileReader();
                             const id = 'file_' + (++this.fileCount);
 
@@ -960,14 +1063,19 @@
                     },
 
                     addExternalImage() {
-                        if (this.externalUrl) {
-                            this.images.push({
-                                id: 'ext_' + Date.now(),
-                                preview: this.externalUrl,
-                                type: 'url'
-                            });
-                            this.externalUrl = '';
+                        const url = (this.externalUrl || '').trim();
+                        if (!url) return;
+                        if (!/^https?:\/\/.+/i.test(url)) {
+                            this.clientErrors = ['Informe uma URL de imagem válida iniciando com http:// ou https://'];
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            return;
                         }
+                        this.images.push({
+                            id: 'ext_' + Date.now(),
+                            preview: url,
+                            type: 'url'
+                        });
+                        this.externalUrl = '';
                     },
 
                     removeImage(index) {
@@ -984,23 +1092,44 @@
                             ? event.target
                             : (this.$refs.productFormRef || this.$refs.sneakerFormRef || this.$el.querySelector('form') || document.getElementById('productFormTag') || document.getElementById('sneakerFormTag'));
 
-                        if (!form) return;
+                        if (!form || this.submitting) return;
 
                         const formData = new FormData(form);
-
                         let errors = [];
 
-                        if (!formData.get('name')) errors.push("O nome do produto é obrigatório.");
-                        if (!formData.get('price')) errors.push("O preço de venda é obrigatório.");
+                        const nameVal = (formData.get('name') || '').toString().trim();
+                        const priceVal = (formData.get('price') || '').toString().trim();
+
+                        if (!nameVal) errors.push("O nome do produto é obrigatório.");
+                        if (priceVal === '' || isNaN(Number(priceVal)) || Number(priceVal) < 0) errors.push("Informe um preço de venda válido.");
                         if (formData.getAll('categories[]').length === 0) errors.push("Selecione pelo menos uma categoria ou departamento.");
                         if (this.selectedSizes.length === 0) errors.push("Selecione ou adicione pelo menos uma variação ou tamanho (ou 'Único').");
-                        if (this.images.length === 0) errors.push("O produto precisa ter pelo menos uma imagem.");
+                        if (this.colors.length === 0) errors.push("Adicione pelo menos uma cor para o produto.");
+                        if (this.images.length === 0) errors.push("Adicione pelo menos uma foto do produto.");
+
+                        // Normalize empty hex colors safely before submitting
+                        this.colors.forEach((c) => {
+                            if (!c.hex || !c.hex.trim()) {
+                                c.hex = '#000000';
+                            } else if (c.hex.trim().length > 7) {
+                                c.hex = c.hex.trim().slice(0, 7);
+                            }
+                        });
 
                         if (errors.length > 0) {
-                            alert("Por favor, preencha os campos obrigatórios:\n\n- " + errors.join("\n- "));
+                            this.clientErrors = errors;
+                            this.$nextTick(() => {
+                                if (this.$refs.clientErrorAlert) {
+                                    this.$refs.clientErrorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                } else {
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }
+                            });
                             return;
                         }
 
+                        this.clientErrors = [];
+                        this.submitting = true;
                         form.submit();
                     }
                 };

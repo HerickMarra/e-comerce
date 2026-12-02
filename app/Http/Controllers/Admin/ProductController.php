@@ -111,11 +111,11 @@ class ProductController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Validation rules & Portuguese messages shared by store and update.
      */
-    public function store(Request $request)
+    protected function validationRules(): array
     {
-        $validated = $request->validate([
+        return [
             'name' => 'required|string|max:255',
             'brand' => 'nullable|string|max:100',
             'model_line' => 'nullable|string|max:100',
@@ -123,7 +123,7 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'compare_price' => 'nullable|numeric|min:0',
-            'stock' => 'required|integer|min:0',
+            'stock' => 'nullable|integer|min:0',
             'sizes' => 'nullable|array',
             'material' => 'nullable|string|max:255',
             'sole_material' => 'nullable|string|max:255',
@@ -131,11 +131,11 @@ class ProductController extends Controller
             'height' => 'nullable|numeric|min:0',
             'width' => 'nullable|numeric|min:0',
             'length' => 'nullable|numeric|min:0',
-            'categories' => 'required|array',
+            'categories' => 'required|array|min:1',
             'categories.*' => 'exists:categories,id',
             'technical_specifications' => 'nullable|string',
             'images' => 'nullable|array',
-            'images.*' => 'image|mimes:jpeg,png,jpg,webp,avif|max:10240',
+            'images.*' => 'image|mimes:jpeg,png,jpg,webp,avif,gif|max:10240',
             'image_urls' => 'nullable|array',
             'image_urls.*' => 'url',
             'image_order' => 'nullable|array',
@@ -144,13 +144,54 @@ class ProductController extends Controller
             'colors.*.name' => 'nullable|string|max:255',
             'matrix' => 'nullable|array',
             'is_active' => 'nullable|boolean',
-        ]);
+        ];
+    }
 
-        // Default sneaker box dimensions if not provided (0.8kg, 34cm x 22cm x 12cm)
+    protected function validationMessages(): array
+    {
+        return [
+            'name.required' => 'O nome do produto é obrigatório.',
+            'name.max' => 'O nome do produto deve ter no máximo 255 caracteres.',
+            'price.required' => 'O preço de venda é obrigatório.',
+            'price.numeric' => 'Informe um preço de venda numérico válido.',
+            'price.min' => 'O preço de venda não pode ser negativo.',
+            'compare_price.numeric' => 'O preço "De" riscado deve ser um número válido.',
+            'compare_price.min' => 'O preço "De" riscado não pode ser negativo.',
+            'stock.integer' => 'O estoque deve ser um número inteiro.',
+            'stock.min' => 'O estoque não pode ser negativo.',
+            'gender.in' => 'Selecione um gênero válido (Unissex, Masculino, Feminino ou Infantil).',
+            'categories.required' => 'Selecione pelo menos uma categoria ou departamento.',
+            'categories.min' => 'Selecione pelo menos uma categoria ou departamento.',
+            'categories.*.exists' => 'Uma das categorias selecionadas é inválida.',
+            'images.*.image' => 'Um dos arquivos enviados não é uma imagem válida.',
+            'images.*.mimes' => 'As fotos devem estar nos formatos JPG, PNG, WEBP, AVIF ou GIF.',
+            'images.*.max' => 'Cada foto pode ter no máximo 10MB.',
+            'image_urls.*.url' => 'Uma das URLs de imagem externa informadas não é um endereço válido (ex: https://...).',
+            'colors.*.hex.required' => 'Informe o código de cor (hex) para todas as cores adicionadas.',
+            'colors.*.hex.max' => 'O código de cor (hex) deve ter no máximo 7 caracteres (ex: #000000).',
+            'weight.numeric' => 'O peso deve ser um valor numérico válido.',
+            'height.numeric' => 'A altura deve ser um valor numérico válido.',
+            'width.numeric' => 'A largura deve ser um valor numérico válido.',
+            'length.numeric' => 'O comprimento deve ser um valor numérico válido.',
+        ];
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate($this->validationRules(), $this->validationMessages());
+
+        // Default box dimensions if not provided (0.8kg, 34cm x 22cm x 12cm)
         $weight = !empty($validated['weight']) ? (float) $validated['weight'] : 0.8;
         $height = !empty($validated['height']) ? (float) $validated['height'] : 12.0;
         $width = !empty($validated['width']) ? (float) $validated['width'] : 22.0;
         $length = !empty($validated['length']) ? (float) $validated['length'] : 34.0;
+        $stock = (int) ($validated['stock'] ?? 0);
+        $comparePrice = (!empty($validated['compare_price']) && (float) $validated['compare_price'] > 0)
+            ? $validated['compare_price']
+            : null;
 
         // Process sizes array
         $sizes = $request->input('sizes', []);
@@ -167,8 +208,8 @@ class ProductController extends Controller
             'gender' => $validated['gender'] ?? 'Unissex',
             'description' => $validated['description'] ?? null,
             'price' => $validated['price'],
-            'compare_price' => $validated['compare_price'] ?? null,
-            'stock' => $validated['stock'],
+            'compare_price' => $comparePrice,
+            'stock' => $stock,
             'sizes' => $sizes,
             'material' => $validated['material'] ?? null,
             'sole_material' => $validated['sole_material'] ?? null,
@@ -187,35 +228,57 @@ class ProductController extends Controller
         $files = $request->file('images', []);
         $urls = $request->input('image_urls', []);
 
-        $fileCounter = 0;
-        $urlCounter = 0;
+        if (!empty($imageOrder)) {
+            $fileCounter = 0;
+            $urlCounter = 0;
 
-        foreach ($imageOrder as $id => $position) {
-            $path = null;
+            foreach ($imageOrder as $id => $position) {
+                $path = null;
 
-            if (str_starts_with($id, 'file_')) {
-                if (isset($files[$fileCounter])) {
-                    $path = $files[$fileCounter]->store('products', 'public');
-                    $fileCounter++;
+                if (str_starts_with($id, 'file_')) {
+                    if (isset($files[$fileCounter])) {
+                        $path = $files[$fileCounter]->store('products', 'public');
+                        $fileCounter++;
+                    }
+                } elseif (str_starts_with($id, 'ext_')) {
+                    if (isset($urls[$urlCounter])) {
+                        $path = $urls[$urlCounter];
+                        $urlCounter++;
+                    }
                 }
-            } elseif (str_starts_with($id, 'ext_')) {
-                if (isset($urls[$urlCounter])) {
-                    $path = $urls[$urlCounter];
-                    $urlCounter++;
+
+                if ($path) {
+                    $product->images()->create([
+                        'path' => $path,
+                        'position' => (int) $position,
+                        'is_main' => (int) $position === 0,
+                    ]);
                 }
             }
-
-            if ($path) {
+        } else {
+            // Fallback when files or URLs are submitted without explicit image_order
+            $pos = 0;
+            foreach ($files as $file) {
+                $path = $file->store('products', 'public');
                 $product->images()->create([
                     'path' => $path,
-                    'position' => (int) $position,
-                    'is_main' => (int) $position === 0,
+                    'position' => $pos,
+                    'is_main' => $pos === 0,
                 ]);
+                $pos++;
+            }
+            foreach ($urls as $url) {
+                $product->images()->create([
+                    'path' => $url,
+                    'position' => $pos,
+                    'is_main' => $pos === 0,
+                ]);
+                $pos++;
             }
         }
 
         // Sync colors & variation inventory matrix
-        $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), (int) $validated['stock']);
+        $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
 
         return redirect()->route('admin.products.index')->with('success', 'Produto cadastrado com sucesso!');
     }
@@ -235,41 +298,16 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'brand' => 'nullable|string|max:100',
-            'model_line' => 'nullable|string|max:100',
-            'gender' => 'nullable|string|in:Masculino,Feminino,Unissex,Infantil',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'compare_price' => 'nullable|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'sizes' => 'nullable|array',
-            'material' => 'nullable|string|max:255',
-            'sole_material' => 'nullable|string|max:255',
-            'weight' => 'nullable|numeric|min:0',
-            'height' => 'nullable|numeric|min:0',
-            'width' => 'nullable|numeric|min:0',
-            'length' => 'nullable|numeric|min:0',
-            'categories' => 'required|array',
-            'categories.*' => 'exists:categories,id',
-            'technical_specifications' => 'nullable|string',
-            'images' => 'nullable|array',
-            'images.*' => 'image|mimes:jpeg,png,jpg,webp,avif|max:10240',
-            'image_urls' => 'nullable|array',
-            'image_urls.*' => 'url',
-            'image_order' => 'nullable|array',
-            'colors' => 'nullable|array',
-            'colors.*.hex' => 'required|string|max:7',
-            'colors.*.name' => 'nullable|string|max:255',
-            'matrix' => 'nullable|array',
-            'is_active' => 'nullable|boolean',
-        ]);
+        $validated = $request->validate($this->validationRules(), $this->validationMessages());
 
         $weight = !empty($validated['weight']) ? (float) $validated['weight'] : ($product->weight ?: 0.8);
         $height = !empty($validated['height']) ? (float) $validated['height'] : ($product->height ?: 12.0);
         $width = !empty($validated['width']) ? (float) $validated['width'] : ($product->width ?: 22.0);
         $length = !empty($validated['length']) ? (float) $validated['length'] : ($product->length ?: 34.0);
+        $stock = (int) ($validated['stock'] ?? $product->stock ?? 0);
+        $comparePrice = (!empty($validated['compare_price']) && (float) $validated['compare_price'] > 0)
+            ? $validated['compare_price']
+            : null;
 
         $sizes = $request->input('sizes', []);
         if (is_array($sizes)) {
@@ -283,8 +321,8 @@ class ProductController extends Controller
             'gender' => $validated['gender'] ?? 'Unissex',
             'description' => $validated['description'] ?? null,
             'price' => $validated['price'],
-            'compare_price' => $validated['compare_price'] ?? null,
-            'stock' => $validated['stock'],
+            'compare_price' => $comparePrice,
+            'stock' => $stock,
             'sizes' => $sizes,
             'material' => $validated['material'] ?? null,
             'sole_material' => $validated['sole_material'] ?? null,
@@ -347,7 +385,7 @@ class ProductController extends Controller
         }
 
         // Sync colors & variation inventory matrix
-        $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), (int) $validated['stock']);
+        $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
 
         return redirect()->route('admin.products.index')->with('success', 'Produto atualizado com sucesso!');
     }
