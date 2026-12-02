@@ -165,9 +165,9 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             
             {{-- COLUNA ESQUERDA: Galeria de Fotos e Descrição --}}
-            <div class="lg:col-span-7 space-y-6">
-                {{-- Foto Principal --}}
-                <div class="relative aspect-[4/3] sm:aspect-[16/11] rounded-3xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-center group">
+            <div class="lg:col-span-6 space-y-6">
+                {{-- Foto Principal (Formato Post Instagram 4:5) --}}
+                <div class="relative w-full max-w-xl lg:max-w-none mx-auto aspect-[4/5] rounded-3xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-center group">
                     @if($product->hasDiscount())
                         <div class="absolute top-4 left-4 z-10 px-3 py-1 bg-red-600 text-white text-xs font-black uppercase rounded-full shadow-md tracking-wider">
                             {{ $product->discountPercentage() }}% OFF
@@ -176,7 +176,7 @@
 
                     <template x-if="activeImage">
                         <img :alt="'{{ $product->name }} {{ $product->brand ? '- ' . $product->brand : '' }} - Foto Principal'"
-                            class="w-full h-full object-cover transition-opacity duration-300"
+                            class="w-full h-full object-cover object-center transition-opacity duration-300"
                             :src="mainImageUrl()"
                             fetchpriority="high"
                             decoding="async" />
@@ -189,15 +189,15 @@
                     </template>
                 </div>
 
-                {{-- Miniaturas da Galeria --}}
+                {{-- Miniaturas da Galeria (4:5) --}}
                 @if($product->images->count() > 1)
-                    <div class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                    <div class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide max-w-xl lg:max-w-none mx-auto">
                         @foreach($product->images as $image)
                             <button type="button" @click="activeImage = '{{ $image->path }}'"
                                 :class="activeImage === '{{ $image->path }}' ? 'border-primary ring-2 ring-primary/30 scale-105' : 'border-slate-200 dark:border-slate-800 opacity-60 hover:opacity-100'"
-                                class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all p-0 flex-shrink-0 bg-slate-50 dark:bg-slate-800">
+                                class="w-20 aspect-[4/5] rounded-2xl overflow-hidden border-2 transition-all p-0 flex-shrink-0 bg-slate-50 dark:bg-slate-800">
                                 <img alt="{{ $product->name }} - Foto {{ $loop->iteration }}" 
-                                    class="w-full h-full object-cover"
+                                    class="w-full h-full object-cover object-center"
                                     loading="lazy"
                                     decoding="async"
                                     src="{{ str_starts_with($image->path, 'http') ? $image->path : asset('storage/' . $image->path) }}" />
@@ -292,7 +292,7 @@
             </div>
 
             {{-- COLUNA DIREITA: Área de Compra e Conversão (Objetiva & Sem Distrações) --}}
-            <div class="lg:col-span-5 space-y-6">
+            <div class="lg:col-span-6 space-y-6">
                 <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm space-y-6">
                     
                     {{-- Marca & Título --}}
