@@ -139,6 +139,7 @@ class ProductController extends Controller
             'image_urls' => 'nullable|array',
             'image_urls.*' => 'url',
             'image_order' => 'nullable|array',
+            'image_colors' => 'nullable|array',
             'colors' => 'nullable|array',
             'colors.*.hex' => 'required|string|max:7',
             'colors.*.name' => 'nullable|string|max:255',
@@ -223,10 +224,23 @@ class ProductController extends Controller
 
         $product->categories()->attach($request->categories);
 
-        // Map images
+        // Sync colors & variation inventory matrix FIRST so newly created colors have IDs
+        $savedColors = $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
+
+        // Map images (including optional color assignment)
         $imageOrder = $request->input('image_order', []);
+        $imageColors = $request->input('image_colors', []);
         $files = $request->file('images', []);
         $urls = $request->input('image_urls', []);
+
+        $resolveColorId = function (string $imgId) use ($imageColors, $savedColors): ?int {
+            $rawIdx = $imageColors[$imgId] ?? null;
+            if ($rawIdx === null || $rawIdx === '') {
+                return null;
+            }
+            $idx = is_numeric($rawIdx) ? (int) $rawIdx : $rawIdx;
+            return isset($savedColors[$idx]) ? $savedColors[$idx]->id : null;
+        };
 
         if (!empty($imageOrder)) {
             $fileCounter = 0;
@@ -249,6 +263,7 @@ class ProductController extends Controller
 
                 if ($path) {
                     $product->images()->create([
+                        'product_color_id' => $resolveColorId((string) $id),
                         'path' => $path,
                         'position' => (int) $position,
                         'is_main' => (int) $position === 0,
@@ -276,9 +291,6 @@ class ProductController extends Controller
                 $pos++;
             }
         }
-
-        // Sync colors & variation inventory matrix
-        $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
 
         return redirect()->route('admin.products.index')->with('success', 'Produto cadastrado com sucesso!');
     }
@@ -336,16 +348,29 @@ class ProductController extends Controller
 
         $product->categories()->sync($request->categories);
 
-        // Sync images
+        // Sync colors & variation inventory matrix FIRST so newly added colors have IDs for images
+        $savedColors = $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
+
+        // Sync images (including optional color assignment)
         $imageOrder = $request->input('image_order', []);
+        $imageColors = $request->input('image_colors', []);
         $files = $request->file('images', []);
         $urls = $request->input('image_urls', []);
 
-        $currentImages = $product->images;
-        $orderIds = array_keys($imageOrder);
+        $resolveColorId = function (string $imgId) use ($imageColors, $savedColors): ?int {
+            $rawIdx = $imageColors[$imgId] ?? null;
+            if ($rawIdx === null || $rawIdx === '') {
+                return null;
+            }
+            $idx = is_numeric($rawIdx) ? (int) $rawIdx : $rawIdx;
+            return isset($savedColors[$idx]) ? $savedColors[$idx]->id : null;
+        };
+
+        $currentImages = $product->images()->get();
+        $orderIds = array_map('strval', array_keys($imageOrder));
 
         foreach ($currentImages as $existingImage) {
-            if (!in_array((string) $existingImage->id, $orderIds)) {
+            if (!in_array((string) $existingImage->id, $orderIds, true)) {
                 $existingImage->delete();
             }
         }
@@ -354,10 +379,13 @@ class ProductController extends Controller
         $urlCounter = 0;
 
         foreach ($imageOrder as $id => $position) {
+            $colorId = $resolveColorId((string) $id);
+
             if (str_starts_with($id, 'file_')) {
                 if (isset($files[$fileCounter])) {
                     $path = $files[$fileCounter]->store('products', 'public');
                     $product->images()->create([
+                        'product_color_id' => $colorId,
                         'path' => $path,
                         'position' => (int) $position,
                         'is_main' => (int) $position === 0,
@@ -367,6 +395,7 @@ class ProductController extends Controller
             } elseif (str_starts_with($id, 'ext_')) {
                 if (isset($urls[$urlCounter])) {
                     $product->images()->create([
+                        'product_color_id' => $colorId,
                         'path' => $urls[$urlCounter],
                         'position' => (int) $position,
                         'is_main' => (int) $position === 0,
@@ -377,6 +406,7 @@ class ProductController extends Controller
                 $img = $product->images()->find($id);
                 if ($img) {
                     $img->update([
+                        'product_color_id' => $colorId,
                         'position' => (int) $position,
                         'is_main' => (int) $position === 0,
                     ]);
@@ -384,16 +414,15 @@ class ProductController extends Controller
             }
         }
 
-        // Sync colors & variation inventory matrix
-        $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
-
         return redirect()->route('admin.products.index')->with('success', 'Produto atualizado com sucesso!');
     }
 
     /**
      * Synchronize product colors and variation inventory matrix.
+     *
+     * @return array<int|string, \App\Models\ProductColor>
      */
-    protected function syncVariants(Product $product, array $sizes, array $submittedColors, array $matrixData, int $fallbackStock = 0): void
+    protected function syncVariants(Product $product, array $sizes, array $submittedColors, array $matrixData, int $fallbackStock = 0): array
     {
         $existingColors = $product->colors()->get();
         $savedColors = [];
@@ -408,7 +437,7 @@ class ProductController extends Controller
             $name = trim($colorData['name'] ?? '') ?: 'Cor ' . ($index + 1);
             $hex = $colorData['hex'];
 
-            $colorModel = $existingColors->first(function ($c) use ($name, $hex) {
+            $colorModel = $existingColors->whereNotIn('id', $keepColorIds)->first(function ($c) use ($name, $hex) {
                 return $c->color_name === $name || $c->hex_code === $hex;
             });
 
@@ -508,6 +537,8 @@ class ProductController extends Controller
 
         // 3. Keep total product stock aligned
         $product->update(['stock' => $totalStock]);
+
+        return $savedColors;
     }
 
     /**

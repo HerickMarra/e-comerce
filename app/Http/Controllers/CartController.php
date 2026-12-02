@@ -113,6 +113,24 @@ class CartController extends Controller
             return back()->withErrors(['message' => "Desculpe, só temos {$availableStock} unidades disponíveis desta combinação em estoque."]);
         }
 
+        // Prefer photo linked to the chosen color if available, otherwise fall back to main/first image
+        $cartImage = null;
+        if ($variant && $variant->product_color_id) {
+            $cartImage = $product->images->where('product_color_id', $variant->product_color_id)->sortBy('position')->first()?->path;
+        }
+        if (!$cartImage && ($request->filled('color') || $request->filled('color_name'))) {
+            $matchedColor = $product->colors->first(function ($c) use ($request) {
+                return ($request->filled('color_name') && $c->color_name === $request->color_name)
+                    || ($request->filled('color') && strtolower($c->hex_code) === strtolower($request->color));
+            });
+            if ($matchedColor) {
+                $cartImage = $product->images->where('product_color_id', $matchedColor->id)->sortBy('position')->first()?->path;
+            }
+        }
+        if (!$cartImage) {
+            $cartImage = $product->images->where('is_main', true)->first()?->path ?? ($product->images->first()?->path ?? '');
+        }
+
         $cart[$id] = [
             'id' => $id,
             'product_id' => $product->id,
@@ -124,7 +142,7 @@ class CartController extends Controller
             'color_name' => $request->color_name,
             'size' => $request->size,
             'available_stock' => $availableStock,
-            'image' => $product->images->where('is_main', true)->first()?->path ?? ($product->images->first()?->path ?? ''),
+            'image' => $cartImage,
         ];
 
         session()->put('cart', $cart);

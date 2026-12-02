@@ -60,10 +60,12 @@
     }
 
     $defaultMatrix = [0 => ['Único' => 5]];
+    $colorIdToIndex = [];
     if ($isEdit) {
         $defaultMatrix = [];
         $savedColorsList = $product->colors->values();
         foreach ($savedColorsList as $cIdx => $cModel) {
+            $colorIdToIndex[$cModel->id] = (string) $cIdx;
             $defaultMatrix[$cIdx] = [];
             foreach ($product->variants as $var) {
                 if (
@@ -79,12 +81,21 @@
     $rawOldMatrix = old('matrix');
     $initialMatrix = (is_array($rawOldMatrix) && count($rawOldMatrix) > 0) ? $rawOldMatrix : $defaultMatrix;
 
+    $rawOldImageColors = old('image_colors', []);
     $initialImages = $isEdit
-        ? $product->images->sortBy('position')->values()->map(fn($img) => [
-            'id' => (string) $img->id,
-            'preview' => str_starts_with($img->path, 'http') ? $img->path : asset('storage/' . $img->path),
-            'type' => 'existing',
-        ])->all()
+        ? $product->images->sortBy('position')->values()->map(function ($img) use ($colorIdToIndex, $rawOldImageColors) {
+            $idStr = (string) $img->id;
+            $mappedColorIdx = array_key_exists($idStr, $rawOldImageColors)
+                ? (string) ($rawOldImageColors[$idStr] ?? '')
+                : ($img->product_color_id && isset($colorIdToIndex[$img->product_color_id]) ? $colorIdToIndex[$img->product_color_id] : '');
+
+            return [
+                'id' => $idStr,
+                'preview' => str_starts_with($img->path, 'http') ? $img->path : asset('storage/' . $img->path),
+                'type' => 'existing',
+                'colorIndex' => $mappedColorIdx,
+            ];
+        })->all()
         : [];
 
     $initialWeight = old('weight') !== null && old('weight') !== ''
@@ -388,6 +399,46 @@
                     </div>
 
                     <div class="p-5 sm:p-7 space-y-5">
+                        {{-- Seletor Rápido: Vincular Próximas Fotos a uma Cor --}}
+                        <div x-show="colors.length > 0" class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                                    <span class="material-symbols-outlined text-sm text-purple-600">palette</span>
+                                    Vincular próximas fotos à cor:
+                                </span>
+                                <span class="text-[10px] font-medium text-slate-400">
+                                    Opcional — cores sem foto própria mantêm a galeria atual na loja
+                                </span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" @click="uploadColorIndex = ''"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all cursor-pointer"
+                                    :class="uploadColorIndex === ''
+                                        ? 'border-primary bg-primary/10 text-primary shadow-sm'
+                                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'">
+                                    <span class="material-symbols-outlined text-sm">collections</span>
+                                    <span>Todas as cores (Geral)</span>
+                                    <span class="px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-[10px] font-black" x-text="countImagesForColor('')"></span>
+                                </button>
+
+                                <template x-for="(cObj, cIdx) in colors" :key="'upload_col_' + cIdx">
+                                    <button type="button" @click="uploadColorIndex = String(cIdx)"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all cursor-pointer"
+                                        :class="uploadColorIndex === String(cIdx)
+                                            ? 'border-primary bg-primary/10 text-primary shadow-sm'
+                                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'">
+                                        <span class="size-3.5 rounded-full border border-slate-300 dark:border-slate-600 shadow-inner shrink-0"
+                                            :style="`background-color: ${cObj.hex}`"></span>
+                                        <span x-text="cObj.name || ('Cor ' + (cIdx + 1))"></span>
+                                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black"
+                                            :class="countImagesForColor(String(cIdx)) > 0 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500'"
+                                            x-text="countImagesForColor(String(cIdx))"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
                         {{-- Drag & Drop Upload Zone --}}
                         <div class="group border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-primary hover:bg-primary/[0.03] rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all relative"
                             @dragover.prevent="$el.classList.add('border-primary', 'bg-primary/5', 'scale-[1.01]')"
@@ -399,10 +450,13 @@
                                 <span class="material-symbols-outlined text-3xl">cloud_upload</span>
                             </div>
                             <p class="text-sm font-black text-slate-800 dark:text-slate-200">
-                                Clique para selecionar ou arraste suas fotos aqui
+                                <span x-show="uploadColorIndex === ''">Clique para selecionar ou arraste suas fotos aqui</span>
+                                <span x-show="uploadColorIndex !== ''" x-cloak>
+                                    Enviar fotos para a cor: <span class="text-primary" x-text="getColorLabel(uploadColorIndex)"></span>
+                                </span>
                             </p>
                             <p class="text-xs text-slate-400 mt-1">
-                                JPG, PNG, WEBP, AVIF ou GIF • Até 10MB por foto • Múltiplos arquivos permitidos
+                                Ideal formato 4:5 (Instagram) • JPG, PNG, WEBP, AVIF ou GIF • Até 10MB por foto
                             </p>
                         </div>
 
@@ -431,42 +485,63 @@
 
                         {{-- Grid de Previews Reordenável --}}
                         <div x-show="images.length > 0" class="space-y-2.5">
-                            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                                 <span class="flex items-center gap-1.5 font-semibold">
                                     <span class="material-symbols-outlined text-sm text-primary">drag_indicator</span>
-                                    Arraste as miniaturas para reordenar a galeria
+                                    Arraste para reordenar ou escolha a cor de cada foto abaixo da miniatura
                                 </span>
                             </div>
 
-                            <div x-ref="sortableContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                            <div x-ref="sortableContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
                                 <template x-for="(img, index) in images" :key="img.id">
-                                    <div class="relative aspect-square rounded-2xl overflow-hidden border-2 group cursor-move shadow-sm bg-slate-100 dark:bg-slate-800 transition-all"
+                                    <div class="rounded-2xl overflow-hidden border-2 group shadow-sm bg-white dark:bg-slate-800 transition-all flex flex-col"
                                         :class="index === 0 ? 'border-primary ring-2 ring-primary/20' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'">
-                                        <img :src="img.preview" class="w-full h-full object-cover" alt="Preview do produto">
+                                        {{-- Image Container (4:5) --}}
+                                        <div class="relative aspect-[4/5] w-full overflow-hidden bg-slate-100 dark:bg-slate-800 cursor-move">
+                                            <img :src="img.preview" class="w-full h-full object-cover object-center" alt="Preview do produto">
 
-                                        {{-- Top Left Badge --}}
-                                        <div x-show="index === 0" class="absolute top-2 left-2 px-2 py-0.5 bg-primary text-white text-[10px] font-black uppercase rounded-lg shadow-md flex items-center gap-1">
-                                            <span class="material-symbols-outlined text-xs">star</span>
-                                            Capa
+                                            {{-- Top Left Badge --}}
+                                            <div x-show="index === 0" class="absolute top-2 left-2 px-2 py-0.5 bg-primary text-white text-[10px] font-black uppercase rounded-lg shadow-md flex items-center gap-1">
+                                                <span class="material-symbols-outlined text-xs">star</span>
+                                                Capa
+                                            </div>
+                                            <div x-show="index > 0" class="absolute top-2 left-2 px-2 py-0.5 bg-slate-900/75 text-white text-[10px] font-bold rounded-lg backdrop-blur-sm">
+                                                #<span x-text="index + 1"></span>
+                                            </div>
+
+                                            {{-- Delete Button --}}
+                                            <button type="button" @click.stop="removeImage(index)"
+                                                class="absolute top-2 right-2 size-7 bg-rose-500/90 hover:bg-rose-600 text-white rounded-lg flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all shadow-md cursor-pointer"
+                                                title="Remover foto">
+                                                <span class="material-symbols-outlined text-sm">delete</span>
+                                            </button>
+
+                                            {{-- Make Cover Quick Button --}}
+                                            <button type="button" x-show="index > 0" @click.stop="makeCoverImage(index)"
+                                                class="absolute bottom-2 inset-x-2 py-1 px-2 bg-slate-900/80 hover:bg-primary text-white text-[10px] font-bold rounded-lg backdrop-blur-sm sm:opacity-0 sm:group-hover:opacity-100 transition-all text-center cursor-pointer">
+                                                Definir como Capa
+                                            </button>
                                         </div>
-                                        <div x-show="index > 0" class="absolute top-2 left-2 px-2 py-0.5 bg-slate-900/75 text-white text-[10px] font-bold rounded-lg backdrop-blur-sm">
-                                            #<span x-text="index + 1"></span>
+
+                                        {{-- Per-Photo Color Selector --}}
+                                        <div class="p-2 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-700/80 flex items-center gap-1.5">
+                                            <span class="size-3.5 rounded-full border border-slate-300 dark:border-slate-600 shrink-0"
+                                                :style="getColorHex(img.colorIndex) ? `background-color: ${getColorHex(img.colorIndex)}` : 'background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)'"
+                                                :title="getColorLabel(img.colorIndex)"></span>
+                                            <select
+                                                :value="String(img.colorIndex ?? '')"
+                                                @change="img.colorIndex = $event.target.value"
+                                                @mousedown.stop
+                                                class="flex-1 min-w-0 bg-transparent border-none py-0.5 pl-0 pr-5 text-[11px] font-bold text-slate-700 dark:text-slate-200 focus:ring-0 truncate cursor-pointer">
+                                                <option value="" :selected="String(img.colorIndex ?? '') === ''">Todas as cores</option>
+                                                <template x-for="(cObj, cIdx) in colors" :key="'img_col_' + img.id + '_' + cIdx">
+                                                    <option :value="String(cIdx)" :selected="String(img.colorIndex ?? '') === String(cIdx)" x-text="cObj.name || ('Cor ' + (cIdx + 1))"></option>
+                                                </template>
+                                            </select>
                                         </div>
-
-                                        {{-- Delete Button (always accessible on touch, enhanced on hover) --}}
-                                        <button type="button" @click.stop="removeImage(index)"
-                                            class="absolute top-2 right-2 size-7 bg-rose-500/90 hover:bg-rose-600 text-white rounded-lg flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all shadow-md cursor-pointer"
-                                            title="Remover foto">
-                                            <span class="material-symbols-outlined text-sm">delete</span>
-                                        </button>
-
-                                        {{-- Make Cover Quick Button for non-cover photos --}}
-                                        <button type="button" x-show="index > 0" @click.stop="makeCoverImage(index)"
-                                            class="absolute bottom-2 inset-x-2 py-1 px-2 bg-slate-900/80 hover:bg-primary text-white text-[10px] font-bold rounded-lg backdrop-blur-sm sm:opacity-0 sm:group-hover:opacity-100 transition-all text-center cursor-pointer">
-                                            Definir como Capa
-                                        </button>
 
                                         <input type="hidden" :name="`image_order[${img.id}]`" :value="index">
+                                        <input type="hidden" :name="`image_colors[${img.id}]`" :value="img.colorIndex ?? ''">
                                         <template x-if="img.type === 'url'">
                                             <input type="hidden" name="image_urls[]" :value="img.preview">
                                         </template>
@@ -843,12 +918,12 @@
 
                     <div class="p-4">
                         <div class="flex gap-3.5 items-center">
-                            {{-- Cover Thumbnail --}}
-                            <div class="relative size-24 rounded-2xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center">
-                                <template x-if="images.length > 0">
-                                    <img :src="images[0].preview" class="w-full h-full object-cover" alt="Capa">
+                            {{-- Cover Thumbnail (4:5) --}}
+                            <div class="relative w-20 aspect-[4/5] rounded-2xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center">
+                                <template x-if="previewCoverUrl">
+                                    <img :src="previewCoverUrl" class="w-full h-full object-cover object-center" alt="Capa">
                                 </template>
-                                <template x-if="images.length === 0">
+                                <template x-if="!previewCoverUrl">
                                     <div class="text-center text-slate-300 dark:text-slate-600">
                                         <span class="material-symbols-outlined text-3xl">image</span>
                                     </div>
@@ -874,12 +949,15 @@
                                     </template>
                                 </div>
                                 <div class="flex items-center justify-between pt-1">
-                                    <div class="flex items-center gap-1">
-                                        <template x-for="(c, i) in colors.slice(0, 5)" :key="'prev_c_' + i">
-                                            <span class="size-3 rounded-full border border-slate-300 dark:border-slate-600"
-                                                :style="`background-color: ${c.hex}`"></span>
+                                    <div class="flex items-center gap-1.5">
+                                        <template x-for="(c, i) in colors.slice(0, 6)" :key="'prev_c_' + i">
+                                            <button type="button" @click="selectPreviewColor(String(i))"
+                                                :title="(c.name || ('Cor ' + (i + 1))) + ' (clique para testar foto)'"
+                                                class="size-4 rounded-full border border-slate-300 dark:border-slate-600 transition-transform cursor-pointer"
+                                                :class="previewColorIndex === String(i) ? 'ring-2 ring-primary ring-offset-1 scale-110' : 'hover:scale-110'"
+                                                :style="`background-color: ${c.hex}`"></button>
                                         </template>
-                                        <span x-show="colors.length > 5" class="text-[10px] font-bold text-slate-400" x-text="`+${colors.length - 5}`"></span>
+                                        <span x-show="colors.length > 6" class="text-[10px] font-bold text-slate-400" x-text="`+${colors.length - 6}`"></span>
                                     </div>
                                     <span class="text-[10px] font-bold"
                                         :class="totalMatrixStock > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'"
@@ -1174,6 +1252,9 @@
 
                 // Images
                 images: @json($initialImages),
+                uploadColorIndex: '',
+                previewColorIndex: '',
+                previewOverrideUrl: '',
                 externalUrl: '',
                 fileCount: 0,
 
@@ -1182,6 +1263,48 @@
                 submitting: false,
 
                 // Computed Helpers
+                get previewCoverUrl() {
+                    if (this.previewOverrideUrl) {
+                        const stillExists = this.images.some(img => img.preview === this.previewOverrideUrl);
+                        if (stillExists) return this.previewOverrideUrl;
+                    }
+                    return this.images.length > 0 ? this.images[0].preview : '';
+                },
+
+                selectPreviewColor(colorIdx) {
+                    this.previewColorIndex = colorIdx;
+                    const match = this.images.find(img => String(img.colorIndex ?? '') === String(colorIdx));
+                    if (match) {
+                        this.previewOverrideUrl = match.preview;
+                    }
+                    // If this color has no photo assigned, keep current preview photo unchanged
+                },
+
+                countImagesForColor(colorIdx) {
+                    const target = String(colorIdx ?? '');
+                    return this.images.filter(img => String(img.colorIndex ?? '') === target).length;
+                },
+
+                getColorLabel(colorIdx) {
+                    const idx = String(colorIdx ?? '');
+                    if (idx === '') return 'Todas as cores';
+                    const num = parseInt(idx, 10);
+                    if (!isNaN(num) && this.colors[num]) {
+                        return this.colors[num].name || ('Cor ' + (num + 1));
+                    }
+                    return 'Todas as cores';
+                },
+
+                getColorHex(colorIdx) {
+                    const idx = String(colorIdx ?? '');
+                    if (idx === '') return '';
+                    const num = parseInt(idx, 10);
+                    if (!isNaN(num) && this.colors[num]) {
+                        return this.colors[num].hex || '#000000';
+                    }
+                    return '';
+                },
+
                 get hasValidPrice() {
                     return this.price !== '' && this.price !== null && !isNaN(Number(this.price)) && Number(this.price) >= 0;
                 },
@@ -1327,6 +1450,28 @@
                         }
                     });
                     this.matrixStock = updatedMatrix;
+
+                    // Keep photo-to-color assignments aligned after color removal
+                    this.images.forEach((img) => {
+                        const ci = String(img.colorIndex ?? '');
+                        if (ci === '') return;
+                        const num = parseInt(ci, 10);
+                        if (num === index) {
+                            img.colorIndex = '';
+                        } else if (num > index) {
+                            img.colorIndex = String(num - 1);
+                        }
+                    });
+                    if (this.uploadColorIndex !== '') {
+                        const uNum = parseInt(this.uploadColorIndex, 10);
+                        if (uNum === index) this.uploadColorIndex = '';
+                        else if (uNum > index) this.uploadColorIndex = String(uNum - 1);
+                    }
+                    if (this.previewColorIndex !== '') {
+                        const pNum = parseInt(this.previewColorIndex, 10);
+                        if (pNum === index) this.previewColorIndex = '';
+                        else if (pNum > index) this.previewColorIndex = String(pNum - 1);
+                    }
                 },
 
                 // Matrix Methods
@@ -1472,12 +1617,14 @@
                         }
                         const reader = new FileReader();
                         const id = 'file_' + (++this.fileCount);
+                        const assignedColor = String(this.uploadColorIndex ?? '');
 
                         reader.onload = (e) => {
                             this.images.push({
                                 id: id,
                                 preview: e.target.result,
-                                type: 'file'
+                                type: 'file',
+                                colorIndex: assignedColor
                             });
                             this.addFileInput(id, file);
                         };
@@ -1510,7 +1657,8 @@
                     this.images.push({
                         id: 'ext_' + Date.now(),
                         preview: url,
-                        type: 'url'
+                        type: 'url',
+                        colorIndex: String(this.uploadColorIndex ?? '')
                     });
                     this.externalUrl = '';
                 },

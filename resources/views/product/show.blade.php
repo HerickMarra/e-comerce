@@ -12,18 +12,32 @@
                 'stock' => (int) $v->stock,
             ];
         })->values();
-        $initialImage = $product->images->where('is_main', true)->first()?->path ?? ($product->images->first()?->path ?? '');
+        $orderedImages = $product->images->sortBy('position')->values();
+        $imagesJson = $orderedImages->map(function($img) {
+            return [
+                'id' => $img->id,
+                'path' => $img->path,
+                'url' => str_starts_with($img->path, 'http') ? $img->path : asset('storage/' . $img->path),
+                'color_id' => $img->product_color_id ? (int) $img->product_color_id : null,
+                'is_main' => (bool) $img->is_main,
+            ];
+        })->values();
+        $initialImage = $orderedImages->where('is_main', true)->first()?->path ?? ($orderedImages->first()?->path ?? '');
         $productStock = (int) $product->stock;
         $storageBaseUrl = asset('storage');
     @endphp
 
     <script>
         function productDetailComponent() {
+            const initialAllImages = @json($imagesJson);
             return {
                 variants: @json($variantsJson),
+                allImages: initialAllImages,
+                displayedImages: initialAllImages,
                 activeImage: @json($initialImage),
                 storageBaseUrl: @json($storageBaseUrl),
                 quantity: 1,
+                selectedColorId: null,
                 selectedColor: '',
                 selectedName: '',
                 selectedSize: '',
@@ -34,6 +48,43 @@
                 productStock: @json($productStock),
                 errorField: '',
                 errorMessage: '',
+
+                selectColor(colorId, colorHex, colorName) {
+                    this.selectedColorId = colorId;
+                    this.selectedColor = colorHex;
+                    this.selectedName = colorName;
+                    if (this.errorField === 'color') {
+                        this.errorField = '';
+                        this.errorMessage = '';
+                    }
+
+                    // Switch gallery photos ONLY if this color has photos assigned;
+                    // otherwise keep the currently displayed/selected photos unchanged.
+                    const colorImages = this.allImages.filter(
+                        img => img.color_id !== null && Number(img.color_id) === Number(colorId)
+                    );
+                    if (colorImages.length > 0) {
+                        this.displayedImages = colorImages;
+                        this.activeImage = colorImages[0].path;
+                    }
+                },
+
+                get activeImageIndex() {
+                    const idx = this.displayedImages.findIndex(img => img.path === this.activeImage);
+                    return idx >= 0 ? idx : 0;
+                },
+
+                prevImage() {
+                    if (this.displayedImages.length <= 1) return;
+                    const idx = (this.activeImageIndex - 1 + this.displayedImages.length) % this.displayedImages.length;
+                    this.activeImage = this.displayedImages[idx].path;
+                },
+
+                nextImage() {
+                    if (this.displayedImages.length <= 1) return;
+                    const idx = (this.activeImageIndex + 1) % this.displayedImages.length;
+                    this.activeImage = this.displayedImages[idx].path;
+                },
 
                 getVariant(size, colorName) {
                     if (!size) return null;
@@ -187,24 +238,39 @@
                             <span class="text-xs font-bold uppercase mt-2 tracking-widest">Sem Foto</span>
                         </div>
                     </template>
+
+                    {{-- Setas de Navegação e Contador da Galeria --}}
+                    <template x-if="displayedImages.length > 1">
+                        <div>
+                            <button type="button" @click="prevImage()" aria-label="Foto anterior"
+                                class="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-white/85 dark:bg-slate-900/85 hover:bg-white dark:hover:bg-slate-900 text-slate-800 dark:text-white shadow-md backdrop-blur-sm flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer">
+                                <span class="material-symbols-outlined text-xl">chevron_left</span>
+                            </button>
+                            <button type="button" @click="nextImage()" aria-label="Próxima foto"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-white/85 dark:bg-slate-900/85 hover:bg-white dark:hover:bg-slate-900 text-slate-800 dark:text-white shadow-md backdrop-blur-sm flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer">
+                                <span class="material-symbols-outlined text-xl">chevron_right</span>
+                            </button>
+                            <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/70 text-white text-[11px] font-bold backdrop-blur-sm tabular-nums">
+                                <span x-text="activeImageIndex + 1"></span> / <span x-text="displayedImages.length"></span>
+                            </div>
+                        </div>
+                    </template>
                 </div>
 
-                {{-- Miniaturas da Galeria (4:5) --}}
-                @if($product->images->count() > 1)
-                    <div class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide max-w-xl lg:max-w-none mx-auto">
-                        @foreach($product->images as $image)
-                            <button type="button" @click="activeImage = '{{ $image->path }}'"
-                                :class="activeImage === '{{ $image->path }}' ? 'border-primary ring-2 ring-primary/30 scale-105' : 'border-slate-200 dark:border-slate-800 opacity-60 hover:opacity-100'"
-                                class="w-20 aspect-[4/5] rounded-2xl overflow-hidden border-2 transition-all p-0 flex-shrink-0 bg-slate-50 dark:bg-slate-800">
-                                <img alt="{{ $product->name }} - Foto {{ $loop->iteration }}" 
-                                    class="w-full h-full object-cover object-center"
-                                    loading="lazy"
-                                    decoding="async"
-                                    src="{{ str_starts_with($image->path, 'http') ? $image->path : asset('storage/' . $image->path) }}" />
-                            </button>
-                        @endforeach
-                    </div>
-                @endif
+                {{-- Miniaturas Dinâmicas da Galeria (4:5 - atualizam conforme a cor selecionada) --}}
+                <div x-show="displayedImages.length > 1" x-cloak class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide max-w-xl lg:max-w-none mx-auto">
+                    <template x-for="(img, idx) in displayedImages" :key="img.id">
+                        <button type="button" @click="activeImage = img.path"
+                            :class="activeImage === img.path ? 'border-primary ring-2 ring-primary/30 scale-105' : 'border-slate-200 dark:border-slate-800 opacity-60 hover:opacity-100'"
+                            class="w-20 aspect-[4/5] rounded-2xl overflow-hidden border-2 transition-all p-0 flex-shrink-0 bg-slate-50 dark:bg-slate-800 cursor-pointer">
+                            <img :alt="'{{ addslashes($product->name) }} - Foto ' + (idx + 1)"
+                                class="w-full h-full object-cover object-center"
+                                loading="lazy"
+                                decoding="async"
+                                :src="img.url" />
+                        </button>
+                    </template>
+                </div>
 
                 {{-- INFORMAÇÕES DO PRODUTO NO DESKTOP (Abaixo da Imagem / Galeria) --}}
                 <div class="hidden lg:block bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm space-y-5">
@@ -402,21 +468,21 @@
                                     </template>
                                 </span>
                             </div>
-                            <div class="flex items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-3">
                                 @foreach($product->colors as $color)
                                     <button
                                         type="button"
-                                        @click="selectedColor = '{{ $color->hex_code }}'; selectedName = '{{ $color->color_name }}'; if(errorField === 'color') { errorField = ''; errorMessage = ''; }"
+                                        @click="selectColor({{ $color->id }}, {{ Js::from($color->hex_code) }}, {{ Js::from($color->color_name ?? '') }})"
                                         :class="{
-                                            'ring-2 ring-primary ring-offset-2 scale-110 border-slate-900': selectedColor === '{{ $color->hex_code }}',
-                                            'opacity-40 border-dashed': !isColorInStockForSize('{{ $color->color_name }}', '{{ $color->hex_code }}') && selectedColor !== '{{ $color->hex_code }}',
-                                            'border-red-400 hover:scale-105': errorField === 'color' && selectedColor !== '{{ $color->hex_code }}',
-                                            'border-slate-200 dark:border-slate-700 hover:scale-105': isColorInStockForSize('{{ $color->color_name }}', '{{ $color->hex_code }}') && selectedColor !== '{{ $color->hex_code }}'
+                                            'ring-2 ring-primary ring-offset-2 scale-110 border-slate-900': selectedColorId === {{ $color->id }},
+                                            'opacity-40 border-dashed': !isColorInStockForSize({{ Js::from($color->color_name ?? '') }}, {{ Js::from($color->hex_code) }}) && selectedColorId !== {{ $color->id }},
+                                            'border-red-400 hover:scale-105': errorField === 'color' && selectedColorId !== {{ $color->id }},
+                                            'border-slate-200 dark:border-slate-700 hover:scale-105': isColorInStockForSize({{ Js::from($color->color_name ?? '') }}, {{ Js::from($color->hex_code) }}) && selectedColorId !== {{ $color->id }}
                                         }"
-                                        class="size-9 rounded-2xl border-2 transition-all shadow-sm relative"
+                                        class="size-9 rounded-2xl border-2 transition-all shadow-sm relative cursor-pointer"
                                         style="background-color: {{ $color->hex_code }}"
                                         title="{{ $color->color_name ?? $color->hex_code }}">
-                                        <template x-if="!isColorInStockForSize('{{ $color->color_name }}', '{{ $color->hex_code }}')">
+                                        <template x-if="!isColorInStockForSize({{ Js::from($color->color_name ?? '') }}, {{ Js::from($color->hex_code) }})">
                                             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                                                 <div class="w-full h-0.5 bg-red-500 -rotate-45"></div>
                                             </div>
