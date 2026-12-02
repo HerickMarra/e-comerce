@@ -161,7 +161,9 @@
                         this.errorField = 'color';
                         this.errorMessage = 'Por favor, selecione a cor desejada antes de comprar!';
                         this.$nextTick(() => {
-                            const el = document.getElementById('color-selector-block');
+                            const mobileEl = document.getElementById('color-selector-block-mobile');
+                            const desktopEl = document.getElementById('color-selector-block');
+                            const el = (mobileEl && mobileEl.offsetParent !== null) ? mobileEl : desktopEl;
                             if (el) {
                                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                             }
@@ -271,6 +273,53 @@
                         </button>
                     </template>
                 </div>
+
+                {{-- Seletor de Cores no MOBILE (logo abaixo do carrossel para ver as fotos trocando na hora) --}}
+                @if($product->colors->count() > 0)
+                    <div id="color-selector-block-mobile"
+                        class="lg:hidden max-w-xl mx-auto bg-white dark:bg-slate-900 rounded-2xl p-4 border shadow-sm transition-all duration-300"
+                        :class="errorField === 'color' ? 'ring-2 ring-red-500 border-red-300 bg-red-50/50 dark:bg-red-950/20' : 'border-slate-100 dark:border-slate-800'">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-base" :class="errorField === 'color' ? 'text-red-500' : 'text-purple-600'">palette</span>
+                                <span>Cor:</span>
+                                <template x-if="selectedName || selectedColor">
+                                    <span class="text-primary font-bold text-xs" x-text="selectedName || selectedColor"></span>
+                                </template>
+                                <template x-if="!selectedColor">
+                                    <span class="font-bold text-xs" :class="errorField === 'color' ? 'text-red-600 dark:text-red-400 font-black animate-pulse' : 'text-slate-400'"
+                                        x-text="errorField === 'color' ? '⚠️ Selecione uma cor' : 'Selecione'"></span>
+                                </template>
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            @foreach($product->colors as $color)
+                                <button
+                                    type="button"
+                                    @click="selectColor({{ $color->id }}, {{ Js::from($color->hex_code) }}, {{ Js::from($color->color_name ?? '') }})"
+                                    :class="{
+                                        'ring-2 ring-primary ring-offset-2 scale-110 border-slate-900': selectedColorId === {{ $color->id }},
+                                        'opacity-40 border-dashed': !isColorInStockForSize({{ Js::from($color->color_name ?? '') }}, {{ Js::from($color->hex_code) }}) && selectedColorId !== {{ $color->id }},
+                                        'border-red-400 hover:scale-105': errorField === 'color' && selectedColorId !== {{ $color->id }},
+                                        'border-slate-200 dark:border-slate-700 hover:scale-105': isColorInStockForSize({{ Js::from($color->color_name ?? '') }}, {{ Js::from($color->hex_code) }}) && selectedColorId !== {{ $color->id }}
+                                    }"
+                                    class="size-9 rounded-2xl border-2 transition-all shadow-sm relative cursor-pointer"
+                                    style="background-color: {{ $color->hex_code }}"
+                                    title="{{ $color->color_name ?? $color->hex_code }}">
+                                    <template x-if="!isColorInStockForSize({{ Js::from($color->color_name ?? '') }}, {{ Js::from($color->hex_code) }})">
+                                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                            <div class="w-full h-0.5 bg-red-500 -rotate-45"></div>
+                                        </div>
+                                    </template>
+                                </button>
+                            @endforeach
+                        </div>
+                        <div x-show="errorField === 'color'" x-cloak class="mt-2.5 text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm">error</span>
+                            <span>Por favor, escolha uma das opções de cor acima.</span>
+                        </div>
+                    </div>
+                @endif
 
                 {{-- INFORMAÇÕES DO PRODUTO NO DESKTOP (Abaixo da Imagem / Galeria) --}}
                 <div class="hidden lg:block bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm space-y-5">
@@ -450,10 +499,10 @@
                         </div>
                     @endif
 
-                    {{-- Seletor de Cores (se houver mais de uma) --}}
+                    {{-- Seletor de Cores no DESKTOP (no mobile fica logo abaixo do carrossel de imagens) --}}
                     @if($product->colors->count() > 0)
                         <div id="color-selector-block"
-                            class="transition-all duration-300 rounded-2xl p-2 -m-2"
+                            class="hidden lg:block transition-all duration-300 rounded-2xl p-2 -m-2"
                             :class="errorField === 'color' ? 'ring-2 ring-red-500 bg-red-50/50 dark:bg-red-950/20 shadow-sm' : ''">
                             <div class="flex items-center justify-between mb-2.5">
                                 <span class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
