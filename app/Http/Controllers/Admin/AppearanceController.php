@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\ImageOptimizationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -83,7 +84,7 @@ class AppearanceController extends Controller
             if ($oldImage && !str_starts_with($oldImage, 'http')) {
                 Storage::disk('public')->delete($oldImage);
             }
-            $path = $request->file('auth_login_image')->store('auth', 'public');
+            $path = app(ImageOptimizationService::class)->storeOptimized($request->file('auth_login_image'), 'auth', 1600, 1600, 82);
             Setting::set('auth_login_image', $path);
         } elseif ($request->filled('auth_login_image_url')) {
             $oldImage = Setting::get('auth_login_image');

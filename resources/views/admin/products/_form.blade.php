@@ -456,8 +456,12 @@
                                 </span>
                             </p>
                             <p class="text-xs text-slate-400 mt-1">
-                                Ideal formato 4:5 (Instagram) • JPG, PNG, WEBP, AVIF ou GIF • Até 10MB por foto
+                                Compressão automática para WebP (reduz o tamanho em MB) • Ideal 4:5 • Até 25MB por foto
                             </p>
+                            <div x-show="compressingCount > 0" x-cloak class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold">
+                                <span class="material-symbols-outlined text-sm animate-spin">sync</span>
+                                <span>Otimizando <span x-text="compressingCount"></span> foto(s)...</span>
+                            </div>
                         </div>
 
                         {{-- Adicionar por Link Externo --}}
@@ -521,6 +525,12 @@
                                                 class="absolute bottom-2 inset-x-2 py-1 px-2 bg-slate-900/80 hover:bg-primary text-white text-[10px] font-bold rounded-lg backdrop-blur-sm sm:opacity-0 sm:group-hover:opacity-100 transition-all text-center cursor-pointer">
                                                 Definir como Capa
                                             </button>
+
+                                            {{-- Size Reduction Pill (for freshly uploaded compressed images) --}}
+                                            <div x-show="img.sizeInfo" x-cloak
+                                                class="absolute bottom-2 left-2 right-2 pointer-events-none sm:group-hover:opacity-0 transition-opacity flex justify-start">
+                                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[9px] font-bold backdrop-blur-sm shadow-sm truncate" x-text="img.sizeInfo"></span>
+                                            </div>
                                         </div>
 
                                         {{-- Per-Photo Color Selector --}}
@@ -1257,6 +1267,7 @@
                 previewOverrideUrl: '',
                 externalUrl: '',
                 fileCount: 0,
+                compressingCount: 0,
 
                 // UI feedback states
                 clientErrors: [],
@@ -1607,30 +1618,129 @@
                     });
                 },
 
-                handleFileUpload(event) {
-                    const files = Array.from(event.target.files || (event.dataTransfer && event.dataTransfer.files) || []);
-                    files.forEach(file => {
-                        if (file.size > 10 * 1024 * 1024) {
-                            this.clientErrors = [{ message: `A imagem "${file.name}" excede o tamanho máximo de 10MB.`, target: 'sec-media' }];
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                            return;
-                        }
-                        const reader = new FileReader();
-                        const id = 'file_' + (++this.fileCount);
-                        const assignedColor = String(this.uploadColorIndex ?? '');
+                formatFileSize(bytes) {
+                    if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+                    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+                    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+                },
 
-                        reader.onload = (e) => {
+                async compressImageFile(file, maxWidth = 1400, maxHeight = 1750, quality = 0.82) {
+                    // Skip SVGs, GIFs (may be animated), or already lightweight files (<= 120 KB)
+                    const mime = (file.type || '').toLowerCase();
+                    if (!mime.startsWith('image/') || mime === 'image/svg+xml' || mime === 'image/gif' || file.size <= 120 * 1024) {
+                        return file;
+                    }
+
+                    try {
+                        let source = null;
+                        let width = 0;
+                        let height = 0;
+                        let objectUrl = null;
+
+                        if (typeof createImageBitmap === 'function') {
+                            source = await createImageBitmap(file);
+                            width = source.width;
+                            height = source.height;
+                        } else {
+                            objectUrl = URL.createObjectURL(file);
+                            source = await new Promise((resolve, reject) => {
+                                const imgEl = new Image();
+                                imgEl.onload = () => resolve(imgEl);
+                                imgEl.onerror = reject;
+                                imgEl.src = objectUrl;
+                            });
+                            width = source.naturalWidth || source.width;
+                            height = source.naturalHeight || source.height;
+                        }
+
+                        const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+                        const targetW = Math.max(1, Math.round(width * ratio));
+                        const targetH = Math.max(1, Math.round(height * ratio));
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(source, 0, 0, targetW, targetH);
+
+                        if (source && typeof source.close === 'function') source.close();
+                        if (objectUrl) URL.revokeObjectURL(objectUrl);
+
+                        const toBlob = (type, q) => new Promise(resolve => canvas.toBlob(resolve, type, q));
+
+                        let blob = await toBlob('image/webp', quality);
+                        let targetExt = 'webp';
+                        let targetMime = 'image/webp';
+
+                        // Safari/older fallback if WebP blob not supported
+                        if (!blob || blob.type !== 'image/webp') {
+                            blob = await toBlob('image/jpeg', quality);
+                            targetExt = 'jpg';
+                            targetMime = 'image/jpeg';
+                        }
+
+                        // Adaptive second pass if still > 450 KB
+                        if (blob && blob.size > 450 * 1024) {
+                            const smaller = await toBlob(targetMime, 0.72);
+                            if (smaller && smaller.size < blob.size) blob = smaller;
+                        }
+
+                        if (!blob || blob.size >= file.size) {
+                            return file;
+                        }
+
+                        const baseName = (file.name || 'image').replace(/\.[^.]+$/, '');
+                        return new File([blob], `${baseName}.${targetExt}`, {
+                            type: targetMime,
+                            lastModified: Date.now()
+                        });
+                    } catch (err) {
+                        return file;
+                    }
+                },
+
+                async handleFileUpload(event) {
+                    const files = Array.from(event.target.files || (event.dataTransfer && event.dataTransfer.files) || []);
+                    if (event.target) event.target.value = '';
+                    if (files.length === 0) return;
+
+                    const assignedColor = String(this.uploadColorIndex ?? '');
+
+                    for (const rawFile of files) {
+                        if (rawFile.size > 25 * 1024 * 1024) {
+                            this.clientErrors = [{ message: `A imagem "${rawFile.name}" excede o limite de 25MB.`, target: 'sec-media' }];
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            continue;
+                        }
+
+                        this.compressingCount++;
+                        try {
+                            const origSize = rawFile.size;
+                            const processedFile = await this.compressImageFile(rawFile);
+                            const id = 'file_' + (++this.fileCount);
+
+                            const sizeInfo = processedFile.size < origSize
+                                ? `${this.formatFileSize(origSize)} → ${this.formatFileSize(processedFile.size)}`
+                                : this.formatFileSize(processedFile.size);
+
+                            const previewUrl = await new Promise((resolve) => {
+                                const reader = new FileReader();
+                                reader.onload = (e) => resolve(e.target.result);
+                                reader.readAsDataURL(processedFile);
+                            });
+
                             this.images.push({
                                 id: id,
-                                preview: e.target.result,
+                                preview: previewUrl,
                                 type: 'file',
-                                colorIndex: assignedColor
+                                colorIndex: assignedColor,
+                                sizeInfo: sizeInfo
                             });
-                            this.addFileInput(id, file);
-                        };
-                        reader.readAsDataURL(file);
-                    });
-                    if (event.target) event.target.value = '';
+                            this.addFileInput(id, processedFile);
+                        } finally {
+                            this.compressingCount = Math.max(0, this.compressingCount - 1);
+                        }
+                    }
                 },
 
                 addFileInput(id, file) {
@@ -1686,6 +1796,12 @@
                         : (this.$refs.productFormRef || document.getElementById('productFormTag'));
 
                     if (!form || this.submitting) return;
+
+                    if (this.compressingCount > 0) {
+                        this.clientErrors = [{ message: 'Aguarde um instante: suas imagens ainda estão sendo otimizadas.', target: 'sec-media' }];
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        return;
+                    }
 
                     const formData = new FormData(form);
                     let errors = [];

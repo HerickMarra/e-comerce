@@ -9,6 +9,7 @@ use App\Models\ProductColor;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
+use App\Services\ImageOptimizationService;
 use Database\Seeders\AirsoftPescaCatalogSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -135,7 +136,7 @@ class ProductController extends Controller
             'categories.*' => 'exists:categories,id',
             'technical_specifications' => 'nullable|string',
             'images' => 'nullable|array',
-            'images.*' => 'image|mimes:jpeg,png,jpg,webp,avif,gif|max:10240',
+            'images.*' => 'image|mimes:jpeg,png,jpg,webp,avif,gif|max:25600',
             'image_urls' => 'nullable|array',
             'image_urls.*' => 'url',
             'image_order' => 'nullable|array',
@@ -166,7 +167,7 @@ class ProductController extends Controller
             'categories.*.exists' => 'Uma das categorias selecionadas é inválida.',
             'images.*.image' => 'Um dos arquivos enviados não é uma imagem válida.',
             'images.*.mimes' => 'As fotos devem estar nos formatos JPG, PNG, WEBP, AVIF ou GIF.',
-            'images.*.max' => 'Cada foto pode ter no máximo 10MB.',
+            'images.*.max' => 'Cada foto pode ter no máximo 25MB.',
             'image_urls.*.url' => 'Uma das URLs de imagem externa informadas não é um endereço válido (ex: https://...).',
             'colors.*.hex.required' => 'Informe o código de cor (hex) para todas as cores adicionadas.',
             'colors.*.hex.max' => 'O código de cor (hex) deve ter no máximo 7 caracteres (ex: #000000).',
@@ -227,7 +228,8 @@ class ProductController extends Controller
         // Sync colors & variation inventory matrix FIRST so newly created colors have IDs
         $savedColors = $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
 
-        // Map images (including optional color assignment)
+        // Map images (including optional color assignment + automatic size optimization)
+        $imageOptimizer = app(ImageOptimizationService::class);
         $imageOrder = $request->input('image_order', []);
         $imageColors = $request->input('image_colors', []);
         $files = $request->file('images', []);
@@ -251,7 +253,7 @@ class ProductController extends Controller
 
                 if (str_starts_with($id, 'file_')) {
                     if (isset($files[$fileCounter])) {
-                        $path = $files[$fileCounter]->store('products', 'public');
+                        $path = $imageOptimizer->storeOptimized($files[$fileCounter], 'products', 1400, 1750, 82);
                         $fileCounter++;
                     }
                 } elseif (str_starts_with($id, 'ext_')) {
@@ -274,7 +276,7 @@ class ProductController extends Controller
             // Fallback when files or URLs are submitted without explicit image_order
             $pos = 0;
             foreach ($files as $file) {
-                $path = $file->store('products', 'public');
+                $path = $imageOptimizer->storeOptimized($file, 'products', 1400, 1750, 82);
                 $product->images()->create([
                     'path' => $path,
                     'position' => $pos,
@@ -351,7 +353,8 @@ class ProductController extends Controller
         // Sync colors & variation inventory matrix FIRST so newly added colors have IDs for images
         $savedColors = $this->syncVariants($product, $sizes, $request->input('colors', []), $request->input('matrix', []), $stock);
 
-        // Sync images (including optional color assignment)
+        // Sync images (including optional color assignment + automatic size optimization)
+        $imageOptimizer = app(ImageOptimizationService::class);
         $imageOrder = $request->input('image_order', []);
         $imageColors = $request->input('image_colors', []);
         $files = $request->file('images', []);
@@ -383,7 +386,7 @@ class ProductController extends Controller
 
             if (str_starts_with($id, 'file_')) {
                 if (isset($files[$fileCounter])) {
-                    $path = $files[$fileCounter]->store('products', 'public');
+                    $path = $imageOptimizer->storeOptimized($files[$fileCounter], 'products', 1400, 1750, 82);
                     $product->images()->create([
                         'product_color_id' => $colorId,
                         'path' => $path,

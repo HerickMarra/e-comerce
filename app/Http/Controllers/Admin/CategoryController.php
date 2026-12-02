@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\ImageOptimizationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
@@ -35,7 +36,7 @@ class CategoryController extends Controller
         ];
 
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
-            $data['image_path'] = $request->file('image')->store('categories', 'public');
+            $data['image_path'] = app(ImageOptimizationService::class)->storeOptimized($request->file('image'), 'categories', 1200, 1200, 82);
         }
 
         Category::create($data);
@@ -68,7 +69,7 @@ class CategoryController extends Controller
             if ($category->image_path) {
                 Storage::disk('public')->delete($category->image_path);
             }
-            $data['image_path'] = $request->file('image')->store('categories', 'public');
+            $data['image_path'] = app(ImageOptimizationService::class)->storeOptimized($request->file('image'), 'categories', 1200, 1200, 82);
         }
 
         $category->update($data);

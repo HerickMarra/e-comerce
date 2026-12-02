@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
+use App\Services\ImageOptimizationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -46,11 +47,11 @@ class BannerController extends Controller
         }
 
         if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
-            $data['image_file'] = $request->file('image_file')->store('banners/images', 'public');
+            $data['image_file'] = app(ImageOptimizationService::class)->storeOptimized($request->file('image_file'), 'banners/images', 1920, 1080, 82);
         }
 
         if ($request->hasFile('mobile_image_file') && $request->file('mobile_image_file')->isValid()) {
-            $data['mobile_image_file'] = $request->file('mobile_image_file')->store('banners/images/mobile', 'public');
+            $data['mobile_image_file'] = app(ImageOptimizationService::class)->storeOptimized($request->file('mobile_image_file'), 'banners/images/mobile', 1080, 1350, 82);
         }
 
         Banner::create($data);
@@ -105,7 +106,7 @@ class BannerController extends Controller
             if ($banner->image_file) {
                 Storage::disk('public')->delete($banner->image_file);
             }
-            $data['image_file'] = $request->file('image_file')->store('banners/images', 'public');
+            $data['image_file'] = app(ImageOptimizationService::class)->storeOptimized($request->file('image_file'), 'banners/images', 1920, 1080, 82);
         }
 
         if ($request->boolean('remove_mobile_image_file')) {
@@ -117,7 +118,7 @@ class BannerController extends Controller
             if ($banner->mobile_image_file) {
                 Storage::disk('public')->delete($banner->mobile_image_file);
             }
-            $data['mobile_image_file'] = $request->file('mobile_image_file')->store('banners/images/mobile', 'public');
+            $data['mobile_image_file'] = app(ImageOptimizationService::class)->storeOptimized($request->file('mobile_image_file'), 'banners/images/mobile', 1080, 1350, 82);
         }
 
         $banner->update($data);
