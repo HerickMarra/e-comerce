@@ -1063,7 +1063,7 @@
                     </div>
                 </section>
 
-                {{-- CARD: CATEGORIAS / DEPARTAMENTOS --}}
+                {{-- CARD: CATEGORIAS DE TÊNIS --}}
                 <section id="sec-categories" class="scroll-mt-24 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-800/30">
                         <div class="flex items-center gap-2.5">
@@ -1132,10 +1132,6 @@
 
                     <div class="p-5 space-y-4">
                         <div class="grid grid-cols-2 gap-1.5">
-                            <button type="button" @click="setPackageDimensions(0.3, 5, 20, 25)"
-                                class="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer text-left">
-                                👕 Roupa (300g)
-                            </button>
                             <button type="button" @click="setPackageDimensions(0.8, 12, 22, 34)"
                                 class="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer text-left">
                                 👟 Calçado (800g)

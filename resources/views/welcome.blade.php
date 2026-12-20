@@ -243,7 +243,7 @@
                                         <img :src="item.image" :alt="item.name" class="size-12 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0 border border-slate-200/60 dark:border-slate-700/60">
                                         <div class="flex-grow min-w-0">
                                             <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-primary transition-colors" x-text="item.name"></p>
-                                            <p class="text-[11px] text-slate-400 truncate" x-text="item.category || item.brand || 'Equipamento'"></p>
+                                            <p class="text-[11px] text-slate-400 truncate" x-text="item.category || item.brand || 'Tênis'"></p>
                                         </div>
                                         <div class="text-right shrink-0">
                                             <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white" x-text="item.price_formatted"></span>
@@ -376,7 +376,7 @@
                                 <h4 class="font-bold text-slate-900 dark:text-white line-clamp-1 text-base sm:text-lg">{{ $product->name }}</h4>
                             </div>
                             <div class="flex justify-between items-center px-2">
-                                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">{{ $product->categories->first()?->name ?? 'Equipamento' }}</p>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">{{ $product->categories->first()?->name ?? 'Tênis' }}</p>
                                 <p class="font-black text-primary text-base sm:text-lg">R$ {{ number_format($product->price, 2, ',', '.') }}</p>
                             </div>
                         </div>
@@ -554,7 +554,7 @@
 
                         {{-- Título Principal com Gradiente e Destaque --}}
                         <h2 class="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15] text-white">
-                            Descubra seu próximo equipamento no feed que 
+                            Descubra seu próximo par no feed que
                             <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary via-emerald-400 to-teal-300">
                                 nunca acaba.
                             </span>
@@ -562,7 +562,7 @@
 
                         {{-- Subtítulo --}}
                         <p class="text-slate-300 text-xs sm:text-base leading-relaxed max-w-xl font-medium">
-                            Navegue por todos os modelos e equipamentos da loja em ordem dinâmica e aleatória a cada visita. Uma experiência imersiva com rolagem contínua, fotos reais, cores e estoque em tempo real.
+                            Navegue pelos modelos de tênis em ordem dinâmica e aleatória a cada visita. Uma experiência imersiva com rolagem contínua, fotos reais, cores e estoque em tempo real.
                         </p>
 
                         {{-- Badges de Recursos Exclusivos --}}

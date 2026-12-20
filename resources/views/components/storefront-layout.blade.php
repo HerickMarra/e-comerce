@@ -303,7 +303,7 @@
 
                         <div class="h-px bg-slate-100 dark:bg-slate-800 my-6"></div>
 
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-4">Departamentos
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-4">Marcas de tênis
                         </p>
                         @foreach($navCategories ?? [] as $navCat)
                             <a href="{{ route('search', ['categories' => [$navCat->id]]) }}"
