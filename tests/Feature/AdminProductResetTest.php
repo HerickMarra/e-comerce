@@ -87,7 +87,7 @@ class AdminProductResetTest extends TestCase
 
         // Default seeded catalog products should now exist
         $this->assertGreaterThanOrEqual(20, Product::count());
-        $this->assertDatabaseHas('products', ['name' => 'Rifle Airsoft AEG M4A1 Carbine Full Metal 6mm']);
+        $this->assertDatabaseHas('products', ['name' => 'Tênis Nike Air Zoom Pegasus 40']);
     }
 
     public function test_admin_can_wipe_catalog_to_empty_with_marra_password()

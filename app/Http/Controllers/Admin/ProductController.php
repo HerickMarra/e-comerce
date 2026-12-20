@@ -10,7 +10,7 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Services\ImageOptimizationService;
-use Database\Seeders\AirsoftPescaCatalogSeeder;
+use Database\Seeders\SneakersCatalogSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -573,11 +573,12 @@ class ProductController extends Controller
                     ->with('success', 'Catálogo de produtos zerado com sucesso! Todos os produtos foram removidos.');
             }
 
-            $seeder = new AirsoftPescaCatalogSeeder();
+            Category::query()->delete();
+            $seeder = new SneakersCatalogSeeder();
             $seeder->run();
 
             return redirect()->route('admin.products.index')
-                ->with('success', 'Catálogo padrão restaurado com sucesso! Os 24 itens de demonstração foram recarregados.');
+                ->with('success', 'Catálogo padrão de tênis restaurado com sucesso.');
         } catch (\Throwable $e) {
             Schema::enableForeignKeyConstraints();
             \Illuminate\Support\Facades\Log::error('Erro ao resetar catálogo de produtos: ' . $e->getMessage(), [

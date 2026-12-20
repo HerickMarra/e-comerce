@@ -10,7 +10,7 @@
                 }
                 $loginBadge = $appSettings['auth_login_badge'] ?? 'Acesso Exclusivo';
                 $loginTitle = $appSettings['auth_login_title'] ?? 'Sua próxima missão começa aqui.';
-                $loginSubtitle = $appSettings['auth_login_subtitle'] ?? 'Equipamentos de airsoft, pescaria, barracas e artigos táticos.';
+                $loginSubtitle = $appSettings['auth_login_subtitle'] ?? 'Encontre tênis para corrida, treino e uso casual.';
             @endphp
             <img alt="{{ $appSettings['store_name'] ?? config('app.name') }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 hover:scale-105"
                 src="{{ $loginImageUrl }}" />

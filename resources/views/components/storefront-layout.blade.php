@@ -609,43 +609,21 @@
                     </div>
                 </div>
 
-                {{-- Coluna 2: Departamentos & Categorias (lg:col-span-3) --}}
+                {{-- Coluna 2: Marcas de tênis (lg:col-span-3) --}}
                 <div class="lg:col-span-3 space-y-4">
                     <h5 class="font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5" style="color: {{ $ftrText }};">
                         <span class="material-symbols-outlined text-base text-primary">category</span>
-                        Departamentos
+                        Marcas de tênis
                     </h5>
                     <ul class="space-y-2.5 text-xs font-semibold" style="color: {{ $ftrText }};">
-                        <li>
-                            <a class="hover:text-primary transition-colors opacity-80 hover:opacity-100 flex items-center gap-1.5" href="{{ route('search', ['q' => 'airsoft']) }}">
-                                <span class="material-symbols-outlined text-xs opacity-60">chevron_right</span>
-                                <span>Armas de Airsoft</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="hover:text-primary transition-colors opacity-80 hover:opacity-100 flex items-center gap-1.5" href="{{ route('search', ['q' => 'pesca']) }}">
-                                <span class="material-symbols-outlined text-xs opacity-60">chevron_right</span>
-                                <span>Pescaria & Carretilhas</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="hover:text-primary transition-colors opacity-80 hover:opacity-100 flex items-center gap-1.5" href="{{ route('search', ['q' => 'barraca']) }}">
-                                <span class="material-symbols-outlined text-xs opacity-60">chevron_right</span>
-                                <span>Barracas & Camping</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="hover:text-primary transition-colors opacity-80 hover:opacity-100 flex items-center gap-1.5" href="{{ route('search', ['q' => 'tatico']) }}">
-                                <span class="material-symbols-outlined text-xs opacity-60">chevron_right</span>
-                                <span>Equipamentos Táticos</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="hover:text-primary transition-colors opacity-80 hover:opacity-100 flex items-center gap-1.5" href="{{ route('search', ['q' => 'sobrevivencia']) }}">
-                                <span class="material-symbols-outlined text-xs opacity-60">chevron_right</span>
-                                <span>Cutelaria & Sobrevivência</span>
-                            </a>
-                        </li>
+                        @foreach(($navCategories ?? collect())->take(5) as $navCat)
+                            <li>
+                                <a class="hover:text-primary transition-colors opacity-80 hover:opacity-100 flex items-center gap-1.5" href="{{ route('search', ['categories' => [$navCat->id]]) }}">
+                                    <span class="material-symbols-outlined text-xs opacity-60">chevron_right</span>
+                                    <span>{{ $navCat->name }}</span>
+                                </a>
+                            </li>
+                        @endforeach
                         <li>
                             <a class="hover:text-primary transition-colors opacity-80 hover:opacity-100 flex items-center gap-1.5 font-bold text-primary" href="{{ route('categories.index') }}">
                                 <span class="material-symbols-outlined text-xs">arrow_forward</span>

@@ -118,7 +118,7 @@
                  hasCustomImage: {{ !empty($currentLoginImg) ? 'true' : 'false' }},
                  loginBadge: '{{ addslashes($settings['auth_login_badge'] ?? 'Acesso Exclusivo') }}',
                  loginTitle: '{{ addslashes($settings['auth_login_title'] ?? 'Sua próxima missão começa aqui.') }}',
-                 loginSubtitle: '{{ addslashes($settings['auth_login_subtitle'] ?? 'Equipamentos de airsoft, pescaria, barracas e vestuário tático.') }}',
+                 loginSubtitle: '{{ addslashes($settings['auth_login_subtitle'] ?? 'Encontre tênis para corrida, treino e uso casual.') }}',
                  imageUrl: '{{ str_starts_with($currentLoginImg, 'http') ? $currentLoginImg : '' }}',
                  handleFileUpload(e) {
                      let file = e.target.files[0];
@@ -192,7 +192,7 @@
                             </blockquote>
 
                             <p class="text-xs text-slate-300 font-medium leading-relaxed line-clamp-2"
-                               x-text="loginSubtitle || 'Equipamentos táticos e artigos de aventura.'"></p>
+                               x-text="loginSubtitle || 'Encontre tênis para corrida, treino e uso casual.'"></p>
 
                             <p class="pt-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
                                 — {{ $appSettings['store_name'] ?? config('app.name') }}

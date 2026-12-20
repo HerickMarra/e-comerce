@@ -38,7 +38,7 @@ class SettingsController extends Controller
             // Visual Identity & Store Presentation
             'store_name' => Setting::get('store_name', config('app.name', 'Denner Tênis')),
             'store_company_name' => Setting::get('store_company_name', ''),
-            'store_tagline' => Setting::get('store_tagline', 'Móveis de alto padrão para sua casa'),
+            'store_tagline' => Setting::get('store_tagline', 'Tênis para corrida, treino e dia a dia'),
             'store_logo' => Setting::get('store_logo'),
             'store_logo_size' => Setting::get('store_logo_size', '100'),
             'store_icon' => Setting::get('store_icon', 'chair'),
@@ -50,7 +50,7 @@ class SettingsController extends Controller
             'footer_text_color' => Setting::get('footer_text_color', '#0f172a'),
             'auth_login_image' => Setting::get('auth_login_image'),
             'auth_login_title' => Setting::get('auth_login_title', 'Sua próxima missão começa aqui.'),
-            'auth_login_subtitle' => Setting::get('auth_login_subtitle', 'Equipamentos de airsoft, pescaria, barracas e vestuário tático.'),
+            'auth_login_subtitle' => Setting::get('auth_login_subtitle', 'Encontre tênis para corrida, treino e uso casual.'),
             'auth_login_badge' => Setting::get('auth_login_badge', 'Acesso Exclusivo'),
 
             // Contact, Social & Customer Service

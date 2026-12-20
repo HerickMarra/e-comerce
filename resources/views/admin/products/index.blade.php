@@ -644,10 +644,10 @@
                                 <div class="min-w-0">
                                     <span class="block text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                                         <span class="material-symbols-outlined text-base text-primary">inventory_2</span>
-                                        Restaurar Base Padrão (24 Itens)
+                                        Restaurar Catálogo Padrão de Tênis
                                     </span>
                                     <span class="block text-[11px] text-slate-500 leading-tight mt-0.5">
-                                        Carrega os 24 produtos pré-configurados de Airsoft, Pescaria, Barracas e Equipamentos com fotos e estoque.
+                                        Recarrega os tênis de demonstração e suas categorias, fotos e estoque.
                                     </span>
                                 </div>
                             </label>

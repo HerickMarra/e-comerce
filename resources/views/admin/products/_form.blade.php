@@ -301,7 +301,7 @@
                             </div>
                             <input id="input-product-name" type="text" name="name" x-model="name" value="{{ $initialName }}" maxlength="255" required
                                 class="w-full bg-slate-50/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all font-bold py-3.5 px-4 border-2 text-base text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400"
-                                placeholder="Ex: Rifle Airsoft M4A1 Full Metal, Barraca Indy 4P, Camiseta Dry Fit...">
+                                placeholder="Ex: Tênis Nike Pegasus 41, Adidas Ultraboost...">
                             @error('name') <p class="mt-1.5 text-xs text-rose-500 font-bold flex items-center gap-1"><span class="material-symbols-outlined text-sm">error</span>{{ $message }}</p> @enderror
                         </div>
 
@@ -338,7 +338,7 @@
                                 </label>
                                 <input id="input-product-model" type="text" name="model_line" value="{{ $initialModelLine }}"
                                     class="w-full bg-slate-50/80 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all font-semibold py-3 px-4 border-2 text-sm text-slate-900 dark:text-white placeholder:font-normal placeholder:text-slate-400"
-                                    placeholder="Ex: Tático, Aventura, Pro Series...">
+                                    placeholder="Ex: Corrida, treino, uso casual...">
                             </div>
                         </div>
 
@@ -606,21 +606,9 @@
                                     class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-xs font-bold transition-all cursor-pointer">
                                     📦 Tamanho Único
                                 </button>
-                                <button type="button" @click="setSizes(['P','M','G','GG'])"
-                                    class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 text-xs font-bold transition-all cursor-pointer">
-                                    👕 Roupas (P–GG)
-                                </button>
                                 <button type="button" @click="setSizes(['38','39','40','41','42','43'])"
                                     class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 text-xs font-bold transition-all cursor-pointer">
                                     👟 Calçados (38–43)
-                                </button>
-                                <button type="button" @click="setSizes(['0.20g','0.25g','0.28g','6mm'])"
-                                    class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all cursor-pointer">
-                                    🎯 Airsoft
-                                </button>
-                                <button type="button" @click="setSizes(['Manivela Direita','Manivela Esquerda'])"
-                                    class="px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300 border border-cyan-200/70 dark:border-cyan-800/60 text-xs font-bold transition-all cursor-pointer">
-                                    🎣 Pesca
                                 </button>
                                 <button type="button" @click="showAllSizePresets = !showAllSizePresets"
                                     class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all inline-flex items-center gap-1 cursor-pointer">

@@ -17,7 +17,7 @@
         loginImageUrl: '{{ str_starts_with($settings['auth_login_image'] ?? '', 'http') ? $settings['auth_login_image'] : '' }}',
         loginTitle: '{{ addslashes($settings['auth_login_title'] ?? 'Sua próxima missão começa aqui.') }}',
         loginBadge: '{{ addslashes($settings['auth_login_badge'] ?? 'Acesso Exclusivo') }}',
-        loginSubtitle: '{{ addslashes($settings['auth_login_subtitle'] ?? 'Equipamentos de airsoft, pescaria, barracas e vestuário tático.') }}',
+        loginSubtitle: '{{ addslashes($settings['auth_login_subtitle'] ?? 'Encontre tênis para corrida, treino e uso casual.') }}',
         showWebhookToken: false,
         storeZip: '{{ $settings['store_zip'] ?? '' }}',
         storeStreet: '{{ $settings['store_street'] ?? '' }}',
@@ -959,7 +959,7 @@
                                         </blockquote>
 
                                         <p class="text-xs text-slate-300 font-medium leading-relaxed line-clamp-2"
-                                           x-text="loginSubtitle || 'Equipamentos táticos e artigos de aventura.'"></p>
+                                           x-text="loginSubtitle || 'Encontre tênis para corrida, treino e uso casual.'"></p>
 
                                         <p class="pt-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
                                             — <span x-text="previewName || '{{ $settings['store_name'] }}'"></span>

@@ -15,14 +15,14 @@ class AppearanceController extends Controller
         $settings = [
             'home_hero_tag' => Setting::get('home_hero_tag', 'Coleção 2026'),
             'home_hero_title' => Setting::get('home_hero_title', 'Sua Próxima Missão Começa Aqui'),
-            'home_hero_subtitle' => Setting::get('home_hero_subtitle', 'Equipamentos táticos, armas de airsoft, pescaria e artigos de camping com alta durabilidade e tecnologia.'),
+            'home_hero_subtitle' => Setting::get('home_hero_subtitle', 'Tênis para corrida, treino e uso casual das melhores marcas.'),
             'home_hero_btn_text' => Setting::get('home_hero_btn_text', 'Ver Catálogo'),
             'home_hero_btn_link' => Setting::get('home_hero_btn_link', '/explorar'),
             'home_hero_video_url' => Setting::get('home_hero_video_url', 'https://www.youtube.com/embed/uFZRqTRk8-o?autoplay=1&mute=1&controls=0&loop=1&playlist=uFZRqTRk8-o&showinfo=0&rel=0&disablekb=1&iv_load_policy=3&modestbranding=1&fs=0&playsinline=1'),
             'home_hero_image_fallback' => Setting::get('home_hero_image_fallback', 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=2070'),
             'auth_login_image' => Setting::get('auth_login_image'),
             'auth_login_title' => Setting::get('auth_login_title', 'Sua próxima missão começa aqui.'),
-            'auth_login_subtitle' => Setting::get('auth_login_subtitle', 'Equipamentos de airsoft, pescaria, barracas e vestuário tático.'),
+            'auth_login_subtitle' => Setting::get('auth_login_subtitle', 'Encontre tênis para corrida, treino e uso casual.'),
             'auth_login_badge' => Setting::get('auth_login_badge', 'Acesso Exclusivo'),
         ];
 

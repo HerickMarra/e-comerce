@@ -12,7 +12,7 @@
                     Explorar
                 </h1>
                 <p class="text-xs sm:text-base text-slate-500 dark:text-slate-400 mt-1 sm:mt-2">
-                    Descubra os melhores equipamentos de airsoft, pescaria e aventura
+                    Descubra tênis para corrida, treino e uso casual
                 </p>
 
                 {{-- Barra de Ações Rápidas --}}

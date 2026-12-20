@@ -106,7 +106,7 @@
             class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-16 text-center shadow-sm">
             <span class="material-symbols-outlined text-6xl text-slate-200 mb-4 block">shopping_bag</span>
             <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Nenhum pedido ainda</h3>
-            <p class="text-slate-500 text-sm mb-6">Que tal explorar nossa coleção de móveis?</p>
+            <p class="text-slate-500 text-sm mb-6">Que tal explorar nossa coleção de tênis?</p>
             <a href="/"
                 class="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white font-bold rounded-2xl hover:scale-105 transition-all shadow-lg shadow-primary/20">
                 <span class="material-symbols-outlined">explore</span>

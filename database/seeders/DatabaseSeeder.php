@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             UserSeeder::class,
             EmailTemplateSeeder::class,
-            AirsoftPescaCatalogSeeder::class,
+            SneakersCatalogSeeder::class,
         ]);
 
         // User::factory(10)->create();

@@ -118,14 +118,14 @@
                      loading: false,
                      suggestions: { products: [], categories: [], total: 0 },
                      placeholders: [
-                         'Buscar armas de airsoft, rifles, pistolas GBB...',
-                         'Buscar barracas de camping, colchões, lanternas...',
-                         'Buscar carretilhas, molinetes, varas de pesca...',
-                         'Buscar coletes táticos, coturnos, mochilas militares...',
-                         'Buscar por marca (Cyma, Rossi, Nautika, Shimano, Invictus...)'
+                         'Buscar tênis de corrida...',
+                         'Buscar tênis para treino...',
+                         'Buscar tênis casuais...',
+                         'Buscar tênis por marca e modelo...',
+                         'Encontre seu próximo par de tênis...'
                      ],
                      placeholderIndex: 0,
-                     currentPlaceholder: 'Buscar armas de airsoft, rifles, barracas, pesca...',
+                     currentPlaceholder: 'Buscar tênis por marca, modelo ou tamanho...',
                      initPlaceholderRotation() {
                          setInterval(() => {
                              if (!this.focused && !this.query) {
@@ -279,9 +279,9 @@
                         ['label' => 'Rifle M4A1', 'q' => 'Rifle M4A1'],
                         ['label' => 'Pistola Glock G17', 'q' => 'Glock'],
                         ['label' => 'Barraca Indy GT', 'q' => 'Barraca'],
-                        ['label' => 'Carretilha 11 Rolamentos', 'q' => 'Carretilha'],
+                        ['label' => 'Tênis para corrida', 'q' => 'corrida'],
                         ['label' => 'Vara de Carbono', 'q' => 'Vara'],
-                        ['label' => 'Colete Tático Molle', 'q' => 'Colete'],
+                        ['label' => 'Tênis para treino', 'q' => 'treino'],
                         ['label' => 'BBs 0.25g', 'q' => '0.25g'],
                     ];
                 @endphp
