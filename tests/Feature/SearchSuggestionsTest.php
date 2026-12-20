@@ -58,8 +58,9 @@ class SearchSuggestionsTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee(route('search.suggestions'));
         $response->assertSee('Em alta:', false);
-        $response->assertSee('Nike Pegasus');
-        $response->assertSee('Adidas Ultraboost');
+        $response->assertSee('Adidas Adios Pro Evo 1');
+        $response->assertSee('Adidas Boston 13');
+        $response->assertDontSee('Nike Pegasus');
         $response->assertDontSee('Rifle M4A1');
     }
 }
