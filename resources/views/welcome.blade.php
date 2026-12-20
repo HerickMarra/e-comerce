@@ -276,13 +276,13 @@
                 </span>
                 @php
                     $trendingTags = [
-                        ['label' => 'Adidas Adios Pro Evo 1', 'q' => 'Adios Pro Evo 1'],
-                        ['label' => 'Adidas Boston 13', 'q' => 'Boston 13'],
-                        ['label' => 'Adidas Evo SL 2', 'q' => 'Evo SL 2'],
-                        ['label' => 'Adidas Evo SL ATR', 'q' => 'Evo SL ATR'],
-                        ['label' => 'Adidas Evo SL Laceless', 'q' => 'Evo SL Laceless'],
-                        ['label' => 'Adidas Evo SL com zíper', 'q' => 'Evo SL com zíper'],
-                        ['label' => 'Adidas Por4', 'q' => 'Por4'],
+                        ['label' => 'Adidas Adizero Adios Pro Evo 1', 'q' => 'Adios Pro Evo 1'],
+                        ['label' => 'Adidas Adizero Boston 13', 'q' => 'Boston 13'],
+                        ['label' => 'Adidas Adizero Evo SL 2', 'q' => 'Evo SL 2'],
+                        ['label' => 'Adidas Adizero Evo SL ATR', 'q' => 'Evo SL ATR'],
+                        ['label' => 'Adidas Adizero Evo SL Laceless', 'q' => 'Evo SL Laceless'],
+                        ['label' => 'Adidas Adizero Evo SL com zíper', 'q' => 'Evo SL com zíper'],
+                        ['label' => 'Adidas Adizero Adios Pro 4', 'q' => 'Por4'],
                     ];
                 @endphp
                 @foreach($trendingTags as $tag)
