@@ -276,13 +276,13 @@
                 </span>
                 @php
                     $trendingTags = [
-                        ['label' => 'Rifle M4A1', 'q' => 'Rifle M4A1'],
-                        ['label' => 'Pistola Glock G17', 'q' => 'Glock'],
-                        ['label' => 'Barraca Indy GT', 'q' => 'Barraca'],
+                        ['label' => 'Nike Pegasus', 'q' => 'Pegasus'],
+                        ['label' => 'Adidas Ultraboost', 'q' => 'Ultraboost'],
+                        ['label' => 'Tênis Asics', 'q' => 'Asics'],
                         ['label' => 'Tênis para corrida', 'q' => 'corrida'],
-                        ['label' => 'Vara de Carbono', 'q' => 'Vara'],
+                        ['label' => 'Tênis casuais', 'q' => 'casual'],
                         ['label' => 'Tênis para treino', 'q' => 'treino'],
-                        ['label' => 'BBs 0.25g', 'q' => '0.25g'],
+                        ['label' => 'Tênis Nike', 'q' => 'Nike'],
                     ];
                 @endphp
                 @foreach($trendingTags as $tag)
